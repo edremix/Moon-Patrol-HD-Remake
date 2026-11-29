@@ -1,0 +1,21 @@
+const fs=require('fs'),zlib=require('zlib'),path=require('path');
+const src=path.resolve(process.argv[2]||'work/rom-data'),out=path.resolve(process.argv[3]||'outputs/Moon-Patrol-Nativ/Quellcode/assets');
+const read=n=>fs.readFileSync(path.join(src,n));
+const crcTable=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0});
+function crc(b){let c=0xffffffff;for(const v of b)c=crcTable[(c^v)&255]^(c>>>8);return (c^0xffffffff)>>>0}
+function chunk(n,b){const name=Buffer.from(n),len=Buffer.alloc(4),c=Buffer.alloc(4);len.writeUInt32BE(b.length);c.writeUInt32BE(crc(Buffer.concat([name,b])));return Buffer.concat([len,name,b,c])}
+function png(name,w,h,pixels){const head=Buffer.alloc(13);head.writeUInt32BE(w);head.writeUInt32BE(h,4);head[8]=8;head[9]=6;const raw=Buffer.alloc(h*(w*4+1));for(let y=0;y<h;y++)pixels.copy(raw,y*(w*4+1)+1,y*w*4,(y+1)*w*4);fs.writeFileSync(path.join(out,name),Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',head),chunk('IDAT',zlib.deflateSync(raw)),chunk('IEND',Buffer.alloc(0))]));}
+function rgb(v,sprite=false){const w3=[33,71,151],w2=[81,174];const sum=(n,w)=>w.reduce((s,v,i)=>s+((n>>i)&1)*v,0);return sprite?[sum(v>>6,w2),sum(v>>3,w3),sum(v,w3)]:[sum(v,w3),sum(v>>3,w3),sum(v>>6,w2)]}
+const cp=read('mpc-4.2a'),bp=read('mpc-3.1m'),sp=read('mpc-1.1f'),lookup=read('mpc-2.2h');
+const bit=(b,i)=>((b[i>>3]||0)>>(7-(i&7)))&1;
+const sprites=Buffer.concat([read('mpb-2.3m'),read('mpb-1.3n'),Buffer.alloc(4096)]);
+const chars=Buffer.concat([read('mpe-5.3e'),read('mpe-4.3f')]);
+function sheet(name,data,count,size,planes,stride,palettes,palette){const w=16*size,h=Math.ceil(count/16)*size*palettes,p=Buffer.alloc(w*h*4);for(let pal=0;pal<palettes;pal++)for(let t=0;t<count;t++)for(let y=0;y<size;y++)for(let x=0;x<size;x++){let v=0;for(const plane of planes)v=(v<<1)|bit(data,t*stride+plane+y*8+(x<8?x:128+x-8));let [r,g,b,a]=palette(pal,v);const idx=(((pal*Math.ceil(count/16)+Math.floor(t/16))*size+y)*w+(t%16)*size+x)*4;p.set([r,g,b,a],idx)}png(name,w,h,p)}
+sheet('sprites.png',sprites,128,16,[65536,0,32768],256,32,(p,v)=>{const n=lookup[(p*8+v)&255];return [...rgb(sp[n&31],true),n===0?0:255]});
+sheet('sprite-preview.png',sprites,128,16,[65536,0,32768],256,1,(_,v)=>{const n=lookup[3*8+v];return [...rgb(sp[n&31],true),n===0?0:255]});
+sheet('tiles.png',chars,512,8,[0,32768],64,1,(_,v)=>[255,255,255,v?255:0]);
+{const p=Buffer.alloc(1024*512*4);for(let t=0;t<128;t++)for(let y=0;y<16;y++)for(let x=0;x<16;x++){let v=0;for(const plane of [65536,0,32768])v=(v<<1)|bit(sprites,t*256+plane+y*8+(x<8?x:128+x-8));const n=lookup[3*8+v];for(let yy=0;yy<4;yy++)for(let xx=0;xx<4;xx++)p.set([...rgb(sp[n&31],true),255],(((Math.floor(t/16)*16+y)*4+yy)*1024+((t%16)*16+x)*4+xx)*4)}png('sprite-contact.png',1024,512,p)}
+for(let layer=0;layer<3;layer++){const b=Buffer.alloc(8192,255);read(['mpe-1.3l','mpe-2.3k','mpe-3.3h'][layer]).copy(b);const p=Buffer.alloc(256*128*4);for(let y=0;y<128;y++)for(let x=0;x<256;x++){const off=(y%32)*512+Math.floor(y/32)*16384+((x&252)<<1)+(x&3);const v=(bit(b,off+4)<<1)|bit(b,off);const ix=layer===0?v*4:layer===1?v:v===0?0:16+v;p.set([...rgb(bp[ix]),v?255:0],(y*256+x)*4)}png('background'+layer+'.png',256,128,p)}
+const manifest={source:'mpatrol.zip supplied by user',graphicsOnly:true,files:fs.readdirSync(src).filter(n=>!/^mpa-|^mp-s/.test(n)).map(n=>({name:n,bytes:read(n).length,crc32:crc(read(n)).toString(16).padStart(8,'0')}))};fs.writeFileSync(path.join(out,'asset-manifest.json'),JSON.stringify(manifest,null,2));
+{const w=1024,h=768,p=Buffer.alloc(w*h*4);for(let t=0;t<128;t++){const tx=t%16*64,ty=Math.floor(t/16)*96;for(let y=0;y<16;y++)for(let x=0;x<16;x++){let v=0;for(const plane of [65536,0,32768])v=v*2+bit(sprites,t*256+plane+y*8+(x<8?x:128+x-8));const n=lookup[v];for(let yy=0;yy<4;yy++)for(let xx=0;xx<4;xx++)p.set([...rgb(sp[n&31],true),255],((ty+y*4+yy)*w+tx+x*4+xx)*4)}for(let d=0;d<String(t).length;d++){const code=String(t).charCodeAt(d);for(let y=0;y<8;y++)for(let x=0;x<8;x++){const v=bit(chars,code*64+y*8+x)|bit(chars,code*64+32768+y*8+x);if(v)for(let yy=0;yy<2;yy++)for(let xx=0;xx<2;xx++)p.set([255,255,255,255],((ty+66+y*2+yy)*w+tx+d*16+x*2+xx)*4)}}}png('sprite-numbers.png',w,h,p)}
+console.log('Decoded original graphics. No CPU code copied.');
