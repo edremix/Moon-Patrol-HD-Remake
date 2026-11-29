@@ -14,6 +14,46 @@ The source ROM is never modified. Generated assets and the copied archive stay o
 
 The existing Android APK and ready-to-play portable Windows builds are deliberately **not published here** because they contain original-derived assets. There is no ROM-free Android release in this repository.
 
+## What is new in the HD version?
+
+**Moon Patrol HD Remake Arcade PC-Port by edremix** rebuilds the arcade game as a native Godot game and adds modern presentation, controls and convenience features.
+
+### Graphics and display
+
+- New high-resolution artwork for the rover, UFOs, rocks, sky, mountains and hills, with layered scrolling scenery and a clearer HD interface.
+- Switch between HD artwork and the imported original pixel graphics during play with **H** or the right-stick button.
+- Proportional windowed and fullscreen display. Windows panorama supports **16:9, 21:9 and 32:9** without stretching the rover or scenery; extra scenery fills the sides while the original action area stays centered.
+- New Windows and Android application icons.
+
+### Courses and arcade behavior
+
+- Reworked the initially repetitive sections around the original course data, rather than repeating one generic obstacle pattern.
+- Both original courses and the A–Z checkpoint progression, including section-specific holes, rocks, mines, slopes, rolling boulders and aerial attacks.
+- Native movement rules translated from the original code, including acceleration, road scrolling and speed-dependent jumping.
+- Original-style firing limits and shot timing, checkpoint restarts, lives, scoring and stage transitions.
+- This is an unofficial remake, not a cycle-accurate reproduction: some enemy behavior, collision and gameplay details remain simplified.
+
+### Music and controls
+
+- Original soundtrack and game-event music, generated locally from the user's matching ROM during installation: game start, main theme, stage clear, life lost, game over and course clear.
+- Keyboard and compatible gamepad support, including analog-stick/D-pad movement, jump, fire, pause, menus, graphics switching and mute.
+- Automatic pause when the game loses focus or the active controller disconnects.
+
+### Rewind and save states
+
+- Hold **Y** on the keyboard or gamepad to rewind up to **15 seconds**, then release it to continue from the restored moment.
+- Rewind restores the gameplay state and resumes music from the corresponding saved position.
+- **Three persistent save-state slots**, with keyboard and gamepad menu controls. Save with **F5**, load with **F9**, or use the English save menu.
+- Save states survive restarting the game and are stored separately from the installation. In the save menu, gamepad **Y loads a slot**; during play, it rewinds.
+
+### Android work and public release scope
+
+The separately developed Android version adds a proportional landscape layout, on-screen multitouch controls (including rewind), and support for compatible system-paired Bluetooth gamepads. **That existing APK is not included in this public release**, because it contains original-derived assets. These Android features describe the project work, not an Android download offered here.
+
+The public Windows edition adds an English ROM-selection installer, validation of the supplied archive, local asset generation, Start-menu/desktop shortcuts, English installation/setup/build guides, checksums and six screenshots. Setup works offline and installs for the current user without administrator privileges. The ROM archive and generated original assets are excluded from GitHub, with an automated repository check.
+
+**No emulator runs during gameplay.** Temporary Node.js/FBNeo tools are used only to generate audio during installation and are removed afterwards.
+
 ## Screenshots
 
 Native HD/interface screenshots rendered with a locally supplied ROM. The ROM and generated GameData are not included in the repository or download.
