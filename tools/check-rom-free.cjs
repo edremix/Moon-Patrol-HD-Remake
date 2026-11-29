@@ -2,7 +2,7 @@
 const fs=require('fs'),path=require('path'),cp=require('child_process'),crypto=require('crypto');
 const root=path.resolve(__dirname,'..');
 const known=new Set(fs.readFileSync(path.join(root,'installer/rom-manifest.txt'),'utf8').trim().split(/\r?\n/).map(l=>l.split('|')[0]));
-const allowedBinary=new Set(['game/assets/icon.png','game/assets/icon.ico','game/assets/icon-adaptive-background.png','game/assets/icon-adaptive-foreground.png','game/assets/icon-adaptive-monochrome.png','game/assets/hd/font-atlas.png','game/assets/hd/Rajdhani-SemiBold.ttf']);
+const allowedBinary=new Set(['game/assets/icon.png','game/assets/icon.ico','game/assets/icon-adaptive-background.png','game/assets/icon-adaptive-foreground.png','game/assets/icon-adaptive-monochrome.png','game/assets/hd/font-atlas.png','game/assets/hd/Rajdhani-SemiBold.ttf','docs/screenshots/title.png','docs/screenshots/opening.png','docs/screenshots/minefield.png','docs/screenshots/slopes.png','docs/screenshots/save-states.png','docs/screenshots/installer.png']);
 const git=cp.spawnSync('git',['ls-files','-z'],{cwd:root,encoding:'utf8'});
 let files=git.status===0?git.stdout.split('\0').filter(Boolean):[];
 function walk(dir){for(const entry of fs.readdirSync(dir,{withFileTypes:true})){if(['.git','.godot','build','dist','local'].includes(entry.name))continue;const file=path.join(dir,entry.name);if(entry.isSymbolicLink())throw Error('Symlink not permitted: '+file);if(entry.isDirectory())walk(file);else files.push(path.relative(root,file).replaceAll('\\','/'));}}

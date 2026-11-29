@@ -14,6 +14,28 @@ The source ROM is never modified. Generated assets and the copied archive stay o
 
 The existing Android APK and ready-to-play portable Windows builds are deliberately **not published here** because they contain original-derived assets. There is no ROM-free Android release in this repository.
 
+## Screenshots
+
+Native HD/interface screenshots rendered with a locally supplied ROM. The ROM and generated GameData are not included in the repository or download.
+
+### Title screen
+![Title screen](docs/screenshots/title.png)
+
+### Opening section
+![Opening section](docs/screenshots/opening.png)
+
+### Minefield
+![Minefield](docs/screenshots/minefield.png)
+
+### Slopes and rolling boulders
+![Slopes](docs/screenshots/slopes.png)
+
+### English save-state menu
+![Save states](docs/screenshots/save-states.png)
+
+### ROM-import setup
+![ROM import installer](docs/screenshots/installer.png)
+
 ## Controls
 
 | Action | Keyboard | Gamepad (Xbox positions) |
