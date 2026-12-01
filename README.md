@@ -4,6 +4,8 @@
 
 An unofficial native Godot remake with HD/pixel views, original-data course playback, gamepad controls, rewind and persistent save states.
 
+<a href="https://www.buymeacoffee.com/edremix" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" style="height: 60px !important;width: 217px !important;" ></a>
+
 ## ROM-import edition only
 
 This repository and its release contain **no ROM archive, original pixel atlases/backgrounds, extracted original course JSON or rendered original music**. Bring your own matching original Irem mpatrol.zip. The installer validates its files and generates those assets locally. New HD artwork, application icons and the open-font atlas are included.
