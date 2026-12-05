@@ -20,7 +20,7 @@ Download **Moon-Patrol-HD-1.1.0-ROM-Import-Setup.exe** from [Releases](https://g
 
 The source ROM is never modified. Generated assets and the copied archive stay on your computer; do not commit or upload them. Temporary Node.js/FBNeo helpers render audio during installation and are removed from the installed game directory. **Gameplay remains native: no emulator runs inside the game.** Third-party import-tool licenses are supplied verbatim.
 
-The same release now also offers **Moon-Patrol-HD-1.1.1-Android-ROM-Import.apk** (Android 7.0/API 24+, ARMv7/ARM64, OpenGL ES 3). It asks for your own ROM at first launch. Read [Android installation](docs/ANDROID-INSTALLATION.md) and [Android setup and optional music](docs/ANDROID-SETUP.md). The APK contains no ROM or generated original graphics, course tables or soundtrack. Earlier ready-to-play APKs/portable builds remain excluded. Android 1.1.1 is a preview: importer/gameplay/package checks passed locally, but the document picker and Bluetooth controller flow have not been tested on a physical Android device.
+The separately prepared **Moon-Patrol-HD-1.1.1-Android-ROM-Import.apk** has been built and audited locally, but is **not attached to the public GitHub release yet** (Android 7.0/API 24+, ARMv7/ARM64, OpenGL ES 3). It asks for your own ROM at first launch. Read [Android installation](docs/ANDROID-INSTALLATION.md) and [Android setup and optional music](docs/ANDROID-SETUP.md). The APK contains no ROM or generated original graphics, course tables or soundtrack. Earlier ready-to-play APKs/portable builds remain excluded. Android 1.1.1 is a preview: importer/gameplay/package checks passed locally, but the document picker and Bluetooth controller flow have not been tested on a physical Android device.
 
 ## What is new in the HD version?
 
@@ -56,7 +56,7 @@ The same release now also offers **Moon-Patrol-HD-1.1.1-Android-ROM-Import.apk**
 
 ### Android work and public release scope
 
-The public Android ROM-import APK includes proportional landscape display, on-screen multitouch controls (including rewind), compatible system-paired Bluetooth gamepads and three persistent save slots. Its first-run screen opens Android's document picker, verifies the original Irem ZIP, and creates graphics and both courses in app-private storage. It needs no Internet or broad storage permissions. Use **ROM / MUSIC** on the title screen (or gamepad Back/Select) to reopen import settings. Without the optional music ZIP, the game has sound effects but no original soundtrack.
+The Android ROM-import preview implements proportional landscape display, on-screen multitouch controls (including rewind), compatible system-paired Bluetooth gamepads and three persistent save slots. Its first-run screen opens Android's document picker, verifies the original Irem ZIP, and creates graphics and both courses in app-private storage. It needs no Internet or broad storage permissions. Use **ROM / MUSIC** on the title screen (or gamepad Back/Select) to reopen import settings. Without the optional music ZIP, the game has sound effects but no original soundtrack.
 
 The public Windows edition adds an English ROM-selection installer, validation of the supplied archive, local asset generation, Start-menu/desktop shortcuts, English installation/setup/build guides, checksums and six screenshots. Setup works offline and installs for the current user without administrator privileges. The ROM archive and generated original assets are excluded from GitHub, with an automated repository check.
 
