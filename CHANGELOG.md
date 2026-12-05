@@ -1,5 +1,12 @@
 # Changes
 
+## 1.1.3 — Recomp Achievements client (hosted activation pending)
+
+- Add an optional Windows events channel through Moon-Patrol.exe, with standalone no-op behaviour and bounded background communication.
+- Prepare 15 achievements and a current-run score leaderboard. The hosted list must be activated separately in the Recomp Developer Hub.
+- Mark actual rewind, successful loaded states and test/preview runs Casual for the session; keep event metadata outside rewind/save snapshots.
+- Add ROM-free tracker and named-pipe transport tests, a release-safe gameplay integration test and English setup documentation. Android 1.1.1 is unchanged.
+
 ## 1.1.2 — RecompLauncher portable integration
 
 - Add a portable Windows x64 ZIP with recomplauncher.json next to a stable setup/play entry point; no installer or original game material is required in the download.

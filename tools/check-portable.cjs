@@ -18,6 +18,6 @@ for(let i=0;i<raw.readUInt16LE(end+10);i++){
  names.add(name);
 }
 if(!profile||JSON.stringify(profile)!==JSON.stringify(JSON.parse(fs.readFileSync(path.join(__dirname,'../recomplauncher.json'),'utf8'))))throw Error('Missing or stale root descriptor');
-for(const name of [...profile.start.program,...profile.prepare.program,'Runtime/Moon-Patrol-Game.exe','ImportTools/node.exe','ImportTools/fbneo_libretro.dll','ImportTools/RenderAudio.exe','ImportTools/import-rom.cjs','ImportTools/Node-LICENSE.txt','ImportTools/FBNeo-LICENSE.txt','ImportTools/MAME-LICENSE.txt','Docs/licenses/Godot-LICENSE.txt','Docs/licenses/Rajdhani-OFL.txt'])if(!names.has(name))throw Error('Missing package dependency: '+name);
+for(const name of [...profile.start.program,...profile.prepare.program,'Runtime/Moon-Patrol-Game.exe','ImportTools/node.exe','ImportTools/fbneo_libretro.dll','ImportTools/RenderAudio.exe','ImportTools/import-rom.cjs','ImportTools/Node-LICENSE.txt','ImportTools/FBNeo-LICENSE.txt','ImportTools/MAME-LICENSE.txt','Docs/licenses/Godot-LICENSE.txt','Docs/licenses/Rajdhani-OFL.txt','Docs/licenses/RecompAchievements-LICENSE.txt','Docs/ACHIEVEMENTS.md','Docs/achievements.template.json'])if(!names.has(name))throw Error('Missing package dependency: '+name);
 console.log('PORTABLE AUDIT PASS: '+names.size+' entries; current root descriptor and every program/helper/license present; no installer, ROMs, generated original assets, player data or keys.');
 console.log('SHA256 '+crypto.createHash('sha256').update(raw).digest('hex'));

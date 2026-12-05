@@ -38,6 +38,8 @@ $expected=@{'node.exe'='6b9088f99e93cc50ec7f2e7a2f0b6380e0ec4288a4f558453e8a2878
 foreach($name in $expected.Keys){if((Get-FileHash -LiteralPath (Join-Path $Work $name)).Hash.ToLowerInvariant() -ne $expected[$name]){throw "Dependency checksum mismatch: $name"}}
 $env:APPDATA=Join-Path $Work 'build-profile'
 New-Item -ItemType Directory -Force $env:APPDATA | Out-Null
+& (Join-Path $PSScriptRoot 'test-achievements.ps1') -Godot (Join-Path $Work 'godot/Godot_v4.5.1-stable_win64_console.exe')
+if($LASTEXITCODE -ne 0){throw 'Achievement validation failed'}
 & (Join-Path $PSScriptRoot 'build-portable.ps1') -Godot (Join-Path $Work 'godot/Godot_v4.5.1-stable_win64_console.exe') -WindowsTemplate (Join-Path $Work 'windows-template.exe') -NodeExe (Join-Path $Work 'node.exe') -FbneoDll (Join-Path $Work 'fbneo_libretro.dll')
 if($LASTEXITCODE -ne 0){throw 'Portable build failed'}
 $root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
@@ -51,6 +53,6 @@ if(-not $process.WaitForExit(60000)){$process.Kill($true);throw 'Runtime audit t
 $output=$stdout.GetAwaiter().GetResult()+$stderr.GetAwaiter().GetResult()
 Write-Output $output
 if($process.ExitCode -ne 0 -or $output -match 'SCRIPT ERROR|BUNDLED_ASSET .+ = true' -or ([regex]::Matches($output,'BUNDLED_ASSET .+ = false')).Count -ne 7){throw 'Embedded runtime audit failed'}
-$artifact=Join-Path $root 'dist/Moon-Patrol-HD-1.1.2-Windows-x64.zip'
+$artifact=Join-Path $root 'dist/Moon-Patrol-HD-1.1.3-Windows-x64.zip'
 $digest=(Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash.ToLowerInvariant()
-[IO.File]::WriteAllText((Join-Path $root 'dist/SHA256SUMS.txt'),($digest+'  Moon-Patrol-HD-1.1.2-Windows-x64.zip'+"`n"),[Text.UTF8Encoding]::new($false))
+[IO.File]::WriteAllText((Join-Path $root 'dist/SHA256SUMS.txt'),($digest+'  Moon-Patrol-HD-1.1.3-Windows-x64.zip'+"`n"),[Text.UTF8Encoding]::new($false))

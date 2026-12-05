@@ -1,7 +1,7 @@
 name: Portable Windows release
 on:
   push:
-    branches: [main, recomplauncher-support]
+    branches: [main, recomplauncher-support, recomplauncher-achievements]
     paths: ['.github/workflows/release-portable.yml', 'tools/ci-portable.ps1']
   workflow_dispatch:
 permissions:
@@ -28,20 +28,24 @@ jobs:
           if (-not (Test-Json -LiteralPath recomplauncher.json -SchemaFile "$env:RUNNER_TEMP/recomplauncher.schema.json")) { throw 'Launcher schema validation failed' }
       - name: Build and audit portable release without ROMs
         run: ./tools/ci-portable.ps1 -Work "$env:RUNNER_TEMP/moon-patrol-build"
+      - name: Look up public catalog ID for achievement list
+        run: node tools/find-recomp-catalog.cjs
       - name: Publish verified Windows portable release
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = 'v1.1.2'
+          $tag = 'v1.1.3'
           $notes = @'
           <!-- moon-patrol-portable-ci -->
           Moon Patrol HD Remake Arcade PC-Port by edremix
 
-          ## RecompLauncher portable Windows edition
-          Download Moon-Patrol-HD-1.1.2-Windows-x64.zip and verify it with SHA256SUMS.txt. Extract the folder or add it to RecompLauncher. Easy Setup asks for your own original Irem mpatrol.zip and verifies all 16 ROM entries, then locally generates graphics, both courses and six music tracks. No ROM or generated original assets are included in this download.
+          ## Recomp Achievements client — hosted activation pending
+          Download Moon-Patrol-HD-1.1.3-Windows-x64.zip and verify it with SHA256SUMS.txt. Extract the folder or add it to RecompLauncher. Easy Setup asks for your own original Irem mpatrol.zip and verifies all 16 ROM entries, then locally generates graphics, both courses and six music tracks. No ROM or generated original assets are included in this download.
 
+          - Optional Windows events channel, 15 proposed achievements and a current-run score leaderboard. The hosted list must still be activated in the Developer Hub; live awards are not yet advertised. See Docs/ACHIEVEMENTS.md.
+          - Rewind, successful loaded states and test/preview runs are Casual for the session. Android achievements are not included.
           - Stable Moon-Patrol.exe entry point for preparation and play; no installer or administrator privileges.
           - Launcher settings for HD/pixel graphics, sound and window mode; Big Picture starts fullscreen.
           - Managed saves, settings, logs, imports and caches under recompdata; no changes to native save/config formats or automatic old-profile migration.
@@ -65,20 +69,20 @@ jobs:
           if ($published) {
             if (-not $published.draft -or $published.author.login -ne 'github-actions[bot]' -or $published.body -notmatch 'moon-patrol-portable-ci') { throw 'Refusing to overwrite an unrelated draft or published download.' }
             foreach ($asset in $published.assets) {
-              if ($asset.name -notin @('Moon-Patrol-HD-1.1.2-Windows-x64.zip', 'SHA256SUMS.txt')) { throw 'Unexpected asset in interrupted draft' }
+              if ($asset.name -notin @('Moon-Patrol-HD-1.1.3-Windows-x64.zip', 'SHA256SUMS.txt')) { throw 'Unexpected asset in interrupted draft' }
             }
             foreach ($asset in $published.assets) {
               gh api --method DELETE ('repos/' + $env:GITHUB_REPOSITORY + '/releases/assets/' + $asset.id)
               if ($LASTEXITCODE -ne 0) { throw 'Cannot replace interrupted draft assets' }
             }
           } else {
-            $create = @{tag_name=$tag; target_commitish=$env:GITHUB_SHA; name='Moon Patrol HD Remake 1.1.2 — RecompLauncher Portable Edition'; body=$notes; draft=$true; prerelease=$false} | ConvertTo-Json
+            $create = @{tag_name=$tag; target_commitish=$env:GITHUB_SHA; name='Moon Patrol HD Remake 1.1.3 — RecompLauncher Portable Edition'; body=$notes; draft=$true; prerelease=$false} | ConvertTo-Json
             [IO.File]::WriteAllText('dist/release-create.json', $create, [Text.UTF8Encoding]::new($false))
             $published = gh api --method POST ('repos/' + $env:GITHUB_REPOSITORY + '/releases') --input dist/release-create.json | ConvertFrom-Json
             if ($LASTEXITCODE -ne 0) { throw 'Cannot create release draft' }
           }
           $headers = @{Authorization=('Bearer ' + $env:GH_TOKEN); Accept='application/vnd.github+json'; 'X-GitHub-Api-Version'='2022-11-28'}
-          foreach ($name in @('Moon-Patrol-HD-1.1.2-Windows-x64.zip', 'SHA256SUMS.txt')) {
+          foreach ($name in @('Moon-Patrol-HD-1.1.3-Windows-x64.zip', 'SHA256SUMS.txt')) {
             $url = $published.upload_url.Split('{')[0] + '?name=' + [Uri]::EscapeDataString($name)
             $type = if ($name.EndsWith('.zip')) { 'application/zip' } else { 'text/plain' }
             $uploaded = Invoke-RestMethod -Uri $url -Method Post -Headers $headers -ContentType $type -InFile ('dist/' + $name) -TimeoutSec 1200
@@ -89,7 +93,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect draft assets' }
           if ($published.assets.Count -ne 2) { throw 'Unexpected release asset count' }
           foreach ($asset in $published.assets) {
-            if ($asset.name -notin @('Moon-Patrol-HD-1.1.2-Windows-x64.zip', 'SHA256SUMS.txt')) { throw 'Unexpected release asset' }
+            if ($asset.name -notin @('Moon-Patrol-HD-1.1.3-Windows-x64.zip', 'SHA256SUMS.txt')) { throw 'Unexpected release asset' }
             $expected = 'sha256:' + (Get-FileHash -LiteralPath ('dist/' + $asset.name) -Algorithm SHA256).Hash.ToLowerInvariant()
             if ($asset.digest -ne $expected -or $asset.size -ne (Get-Item -LiteralPath ('dist/' + $asset.name)).Length) { throw ('Uploaded digest mismatch: ' + $asset.name) }
           }

@@ -14,6 +14,8 @@ Use your own original Irem **mpatrol.zip** with the **Windows-x64.zip** portable
 
 ## ROM-import edition only
 
+Windows 1.1.3 source adds a Recomp Achievements client, 15 proposed achievements and a current-run score leaderboard. Rewind and loaded states are Casual. Hosted achievements still require activation in the Developer Hub; this does not add Android achievements. See [integration, list preparation and tests](docs/ACHIEVEMENTS.md).
+
 This repository and its release contain **no ROM archive, original pixel atlases/backgrounds, extracted original course JSON or rendered original music**. Bring your own matching original Irem mpatrol.zip. Windows setup and the Android first-run importer validate its files and generate graphics/course data locally. Windows also renders music; Android can import a private music ZIP from that installation. New HD artwork, application icons and the open-font atlas are included.
 
 The earlier standalone **Moon-Patrol-HD-1.1.0-ROM-Import-Setup.exe** remains available in [v1.1.0](https://github.com/edremix/Moon-Patrol-HD-Remake/releases/tag/v1.1.0-rom-import). For portable/RecompLauncher play, download the **Windows-x64.zip** from [v1.1.2](https://github.com/edremix/Moon-Patrol-HD-Remake/releases/tag/v1.1.2). Windows 10/11 x64, OpenGL 3.3 and .NET Framework 4.5+ are required. The installer is unsigned. It installs for the current user without administrator privileges and does not download anything during setup.

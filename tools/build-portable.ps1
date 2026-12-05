@@ -37,13 +37,14 @@ Copy-Item (Join-Path $root 'installer/Import/*.cjs'),(Join-Path $root 'installer
 $csc=Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
 & $csc /nologo /target:exe /platform:x64 ('/out:'+(Join-Path $import 'RenderAudio.exe')) (Join-Path $root 'installer/Import/RenderAudio.cs')
 if($LASTEXITCODE -ne 0){throw 'Audio renderer compilation failed'}
-& $csc /nologo /target:winexe /platform:x64 /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll ('/win32icon:'+(Join-Path $root 'game/assets/icon.ico')) ('/out:'+(Join-Path $stage 'Moon-Patrol.exe')) (Join-Path $root 'launcher/MoonPatrol.cs')
+& $csc /nologo /target:winexe /platform:x64 /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll ('/win32icon:'+(Join-Path $root 'game/assets/icon.ico')) ('/out:'+(Join-Path $stage 'Moon-Patrol.exe')) (Join-Path $root 'launcher/MoonPatrol.cs') (Join-Path $root 'launcher/AchievementChannel.cs')
 if($LASTEXITCODE -ne 0){throw 'Portable entry point compilation failed'}
 Copy-Item -LiteralPath (Join-Path $root 'recomplauncher.json') -Destination $stage
 Copy-Item -LiteralPath (Join-Path $root 'README.md'),(Join-Path $root 'THIRD-PARTY-NOTICES.md') -Destination $docs
 Copy-Item (Join-Path $root 'docs/*.md') -Destination $docs
+Copy-Item -LiteralPath (Join-Path $root 'docs/achievements.template.json') -Destination $docs
 Copy-Item -LiteralPath (Join-Path $root 'licenses') -Destination $docs -Recurse
-$output=Join-Path $dist 'Moon-Patrol-HD-1.1.2-Windows-x64.zip'
+$output=Join-Path $dist 'Moon-Patrol-HD-1.1.3-Windows-x64.zip'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 # Never include generated GameData, ROMs, recompdata, keys or player settings.
 if(Test-Path -LiteralPath $output){Remove-Item -LiteralPath $output}
