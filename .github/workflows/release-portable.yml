@@ -57,16 +57,35 @@ jobs:
           This is an unofficial project, not affiliated with the original rights holders. Original game material is supplied by the player and is not licensed by this repository.
           '@
           [IO.File]::WriteAllText('dist/RELEASE-NOTES.md', $notes, [Text.UTF8Encoding]::new($false))
-          $existingText = gh api ('repos/' + $env:GITHUB_REPOSITORY + '/releases/tags/' + $tag) 2>$null
-          if ($LASTEXITCODE -eq 0) {
-            $existing = $existingText | ConvertFrom-Json
-            if (-not $existing.draft -or $existing.target_commitish -ne $env:GITHUB_SHA -or $existing.body -notmatch 'moon-patrol-portable-ci') { throw 'A release already exists. Refusing to overwrite an unrelated draft or published download.' }
-            gh release upload $tag dist/Moon-Patrol-HD-1.1.2-Windows-x64.zip dist/SHA256SUMS.txt --repo "$env:GITHUB_REPOSITORY" --clobber
+          # A draft without a Git tag is not available at releases/tags/TAG.
+          # Find drafts in the release collection, then use their numeric IDs.
+          $releases = gh api ('repos/' + $env:GITHUB_REPOSITORY + '/releases?per_page=100') | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect existing releases' }
+          $published = $releases | Where-Object tag_name -eq $tag | Select-Object -First 1
+          if ($published) {
+            if (-not $published.draft -or $published.author.login -ne 'github-actions[bot]' -or $published.body -notmatch 'moon-patrol-portable-ci') { throw 'Refusing to overwrite an unrelated draft or published download.' }
+            foreach ($asset in $published.assets) {
+              if ($asset.name -notin @('Moon-Patrol-HD-1.1.2-Windows-x64.zip', 'SHA256SUMS.txt')) { throw 'Unexpected asset in interrupted draft' }
+            }
+            foreach ($asset in $published.assets) {
+              gh api --method DELETE ('repos/' + $env:GITHUB_REPOSITORY + '/releases/assets/' + $asset.id)
+              if ($LASTEXITCODE -ne 0) { throw 'Cannot replace interrupted draft assets' }
+            }
           } else {
-            gh release create $tag dist/Moon-Patrol-HD-1.1.2-Windows-x64.zip dist/SHA256SUMS.txt --repo "$env:GITHUB_REPOSITORY" --target "$env:GITHUB_SHA" --title 'Moon Patrol HD Remake 1.1.2 — RecompLauncher Portable Edition' --notes-file dist/RELEASE-NOTES.md --draft
+            $create = @{tag_name=$tag; target_commitish=$env:GITHUB_SHA; name='Moon Patrol HD Remake 1.1.2 — RecompLauncher Portable Edition'; body=$notes; draft=$true; prerelease=$false} | ConvertTo-Json
+            [IO.File]::WriteAllText('dist/release-create.json', $create, [Text.UTF8Encoding]::new($false))
+            $published = gh api --method POST ('repos/' + $env:GITHUB_REPOSITORY + '/releases') --input dist/release-create.json | ConvertFrom-Json
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot create release draft' }
           }
-          if ($LASTEXITCODE -ne 0) { throw 'Release upload failed' }
-          $published = gh api ('repos/' + $env:GITHUB_REPOSITORY + '/releases/tags/' + $tag) | ConvertFrom-Json
+          $headers = @{Authorization=('Bearer ' + $env:GH_TOKEN); Accept='application/vnd.github+json'; 'X-GitHub-Api-Version'='2022-11-28'}
+          foreach ($name in @('Moon-Patrol-HD-1.1.2-Windows-x64.zip', 'SHA256SUMS.txt')) {
+            $url = $published.upload_url.Split('{')[0] + '?name=' + [Uri]::EscapeDataString($name)
+            $type = if ($name.EndsWith('.zip')) { 'application/zip' } else { 'text/plain' }
+            $uploaded = Invoke-RestMethod -Uri $url -Method Post -Headers $headers -ContentType $type -InFile ('dist/' + $name) -TimeoutSec 1200
+            if ($uploaded.state -ne 'uploaded') { throw ('Upload incomplete: ' + $name) }
+          }
+          $releaseId = $published.id
+          $published = gh api ('repos/' + $env:GITHUB_REPOSITORY + '/releases/' + $releaseId) | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect draft assets' }
           if ($published.assets.Count -ne 2) { throw 'Unexpected release asset count' }
           foreach ($asset in $published.assets) {
@@ -74,5 +93,9 @@ jobs:
             $expected = 'sha256:' + (Get-FileHash -LiteralPath ('dist/' + $asset.name) -Algorithm SHA256).Hash.ToLowerInvariant()
             if ($asset.digest -ne $expected -or $asset.size -ne (Get-Item -LiteralPath ('dist/' + $asset.name)).Length) { throw ('Uploaded digest mismatch: ' + $asset.name) }
           }
-          gh release edit $tag --repo "$env:GITHUB_REPOSITORY" --draft=false --latest
+          $publish = @{draft=$false; make_latest='true'; target_commitish=$env:GITHUB_SHA; body=$notes} | ConvertTo-Json
+          [IO.File]::WriteAllText('dist/release-publish.json', $publish, [Text.UTF8Encoding]::new($false))
+          $finished = gh api --method PATCH ('repos/' + $env:GITHUB_REPOSITORY + '/releases/' + $releaseId) --input dist/release-publish.json | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0) { throw 'Draft is uploaded but publication failed' }
+          if ($finished.draft) { throw 'Release is still draft' }
+          Write-Output $finished.html_url
