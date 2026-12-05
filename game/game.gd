@@ -8,6 +8,8 @@ const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 const VERSION = "1.1.0"
 const AssetSource = preload("res://asset_source.gd")
 var assets_ready = false
+var import_open = false
+var import_shortcut: Button
 const CourseData = preload("res://course_data.gd")
 const OriginalMotion = preload("res://original_motion.gd")
 var atlas: Texture2D = AssetSource.texture("sprites.png")
@@ -290,6 +292,8 @@ func _draw_save_menu() -> void:
 	_center("ANDROID: PAIR IN BT SETTINGS" if OS.get_name() == "Android" else "F5 SAVE F9 LOAD / LS MENU", 209, WHITE)
 
 func _notification(what: int) -> void:
+	if import_open or not assets_ready:
+		return
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		rewind_key_down = false
 		pad_buttons.clear()
@@ -304,12 +308,28 @@ func _notification(what: int) -> void:
 		_pause()
 
 func _ready() -> void:
+	if OS.get_name() == "Android":
+		_update_layout()
+		var overlay = CanvasLayer.new()
+		overlay.layer = 20
+		add_child(overlay)
+		import_shortcut = Button.new()
+		import_shortcut.text = "ROM / MUSIC"
+		import_shortcut.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		import_shortcut.offset_left = -210
+		import_shortcut.offset_right = -12
+		import_shortcut.offset_top = 12
+		import_shortcut.offset_bottom = 68
+		import_shortcut.pressed.connect(_open_import)
+		overlay.add_child(import_shortcut)
 	assets_ready = AssetSource.ready() and CourseData.ensure_loaded()
 	if "--audit-assets" in OS.get_cmdline_user_args():
 		for name in ["original_course.json","sprites.png","tiles.png","background0.png","background1.png","background2.png","music/main_theme.wav"]:
 			print("BUNDLED_ASSET ", name, " = ", FileAccess.file_exists("res://assets/" + name) or ResourceLoader.exists("res://assets/" + name))
 	if not assets_ready:
 		queue_redraw()
+		if OS.get_name() == "Android" or "--import-menu" in OS.get_cmdline_user_args():
+			_open_import.call_deferred()
 		return
 	get_viewport().size_changed.connect(_update_layout)
 	_update_layout()
@@ -420,8 +440,24 @@ func _shutdown() -> void:
 func _exit_tree() -> void:
 	_save_score()
 
+func _open_import() -> void:
+	if import_open:
+		return
+	import_open = true
+	var menu = preload("res://import_menu.gd").new()
+	menu.has_data = assets_ready
+	menu.closed.connect(func():
+		CourseData.DATA.clear()
+		get_tree().reload_current_scene())
+	add_child(menu)
+
 func _input(event: InputEvent) -> void:
+	if import_open:
+		return
 	if not assets_ready:
+		return
+	if state == "title" and ((event is InputEventKey and event.pressed and event.keycode == KEY_I) or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_BACK)):
+		_open_import()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and not rewinding:
 		if event.keycode == KEY_F5:
@@ -712,7 +748,9 @@ func _fire() -> void:
 	_tone("shot", 1300, 0.06)
 
 func _physics_process(delta: float) -> void:
-	if not assets_ready:
+	if import_shortcut != null:
+		import_shortcut.visible = state == "title" and not import_open
+	if not assets_ready or import_open:
 		return
 	if not screenshot_mode and state in ["playing", "dying", "gameover"] and _rewind_held():
 		if not rewinding:
@@ -1215,7 +1253,7 @@ func _draw() -> void:
 	if not assets_ready:
 		draw_rect(Rect2(0,0,256,288),Color("111b3c"))
 		_center("ROM IMPORT REQUIRED",100,CYAN)
-		_center("RUN THE WINDOWS SETUP",122,WHITE)
+		_center("SELECT YOUR OWN ROM ZIP",122,WHITE)
 		return
 	draw_rect(Rect2(world_left, 0, world_right - world_left, 288), Color("111321"))
 	_draw_world()
@@ -1224,7 +1262,7 @@ func _draw() -> void:
 		draw_rect(Rect2(7, 51, 242, 116), Color(0, 0, 0, 0.88))
 		_center("MOON", 62, CYAN)
 		_center("PATROL", 80, PINK)
-		_center("HD REMAKE " + VERSION, 103, WHITE)
+		_center("HD REMAKE " + ("1.1.1" if OS.get_name() == "Android" else VERSION), 103, WHITE)
 		_center("UNOFFICIAL REMAKE", 116, PINK)
 		if int(clock * 2) % 2 == 0:
 			_center("ENTER / TAP", 128, CYAN)

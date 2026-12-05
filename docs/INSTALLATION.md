@@ -2,6 +2,8 @@
 
 Moon Patrol HD Remake Arcade PC-Port by edremix
 
+This document covers Windows. For the APK in the same release, see [Android installation](ANDROID-INSTALLATION.md).
+
 1. Download the ROM-import setup EXE from this repository's Releases page. Check its SHA-256 against SHA256SUMS.txt.
 2. Have your own matching original mpatrol.zip ready. Other ROM sets/clones are not interchangeable. Matching repacked ZIPs are accepted.
 3. Close the game, start setup and select a dedicated empty folder or a previous setup-created installation. Allow about 1 GB free during installation/update.

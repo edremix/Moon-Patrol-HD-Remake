@@ -2,6 +2,8 @@
 
 Moon Patrol HD Remake Arcade PC-Port by edremix
 
+This document covers Windows. Android controls, first start and optional soundtrack transfer are described in [Android setup](ANDROID-SETUP.md).
+
 Launch the Start-menu/desktop shortcut or Moon-Patrol.exe. Enter starts the game. F11 toggles proportional fullscreen; H switches HD/pixel graphics; M mutes sound. Additional panorama scenery fills wide monitors while gameplay stays in the original centered area.
 
 Left/right or A/D moves, Space/Z/Up jumps, X/Ctrl fires on a fresh press, and holding Y rewinds up to 15 seconds. Compatible system-connected gamepads work through normal Windows input. Disconnecting the active controller or losing focus pauses play.

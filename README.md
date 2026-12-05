@@ -8,13 +8,13 @@ An unofficial native Godot remake with HD/pixel views, original-data course play
 
 ## ROM-import edition only
 
-This repository and its release contain **no ROM archive, original pixel atlases/backgrounds, extracted original course JSON or rendered original music**. Bring your own matching original Irem mpatrol.zip. The installer validates its files and generates those assets locally. New HD artwork, application icons and the open-font atlas are included.
+This repository and its release contain **no ROM archive, original pixel atlases/backgrounds, extracted original course JSON or rendered original music**. Bring your own matching original Irem mpatrol.zip. Windows setup and the Android first-run importer validate its files and generate graphics/course data locally. Windows also renders music; Android can import a private music ZIP from that installation. New HD artwork, application icons and the open-font atlas are included.
 
 Download **Moon-Patrol-HD-1.1.0-ROM-Import-Setup.exe** from [Releases](https://github.com/edremix/Moon-Patrol-HD-Remake/releases). Windows 10/11 x64, OpenGL 3.3 and .NET Framework 4.5+ are required. The installer is unsigned. It installs for the current user without administrator privileges and does not download anything during setup.
 
 The source ROM is never modified. Generated assets and the copied archive stay on your computer; do not commit or upload them. Temporary Node.js/FBNeo helpers render audio during installation and are removed from the installed game directory. **Gameplay remains native: no emulator runs inside the game.** Third-party import-tool licenses are supplied verbatim.
 
-The existing Android APK and ready-to-play portable Windows builds are deliberately **not published here** because they contain original-derived assets. There is no ROM-free Android release in this repository.
+The same release now also offers **Moon-Patrol-HD-1.1.1-Android-ROM-Import.apk** (Android 7.0/API 24+, ARMv7/ARM64, OpenGL ES 3). It asks for your own ROM at first launch. Read [Android installation](docs/ANDROID-INSTALLATION.md) and [Android setup and optional music](docs/ANDROID-SETUP.md). The APK contains no ROM or generated original graphics, course tables or soundtrack. Earlier ready-to-play APKs/portable builds remain excluded. Android 1.1.1 is a preview: importer/gameplay/package checks passed locally, but the document picker and Bluetooth controller flow have not been tested on a physical Android device.
 
 ## What is new in the HD version?
 
@@ -37,7 +37,7 @@ The existing Android APK and ready-to-play portable Windows builds are deliberat
 
 ### Music and controls
 
-- Original soundtrack and game-event music, generated locally from the user's matching ROM during installation: game start, main theme, stage clear, life lost, game over and course clear.
+- Original soundtrack and game-event music: game start, main theme, stage clear, life lost, game over and course clear. Windows generates these locally from your ROM; Android imports them optionally from your own Windows installation. The Android ROM decoder itself does not render the soundtrack.
 - Keyboard and compatible gamepad support, including analog-stick/D-pad movement, jump, fire, pause, menus, graphics switching and mute.
 - Automatic pause when the game loses focus or the active controller disconnects.
 
@@ -50,7 +50,7 @@ The existing Android APK and ready-to-play portable Windows builds are deliberat
 
 ### Android work and public release scope
 
-The separately developed Android version adds a proportional landscape layout, on-screen multitouch controls (including rewind), and support for compatible system-paired Bluetooth gamepads. **That existing APK is not included in this public release**, because it contains original-derived assets. These Android features describe the project work, not an Android download offered here.
+The public Android ROM-import APK includes proportional landscape display, on-screen multitouch controls (including rewind), compatible system-paired Bluetooth gamepads and three persistent save slots. Its first-run screen opens Android's document picker, verifies the original Irem ZIP, and creates graphics and both courses in app-private storage. It needs no Internet or broad storage permissions. Use **ROM / MUSIC** on the title screen (or gamepad Back/Select) to reopen import settings. Without the optional music ZIP, the game has sound effects but no original soundtrack.
 
 The public Windows edition adds an English ROM-selection installer, validation of the supplied archive, local asset generation, Start-menu/desktop shortcuts, English installation/setup/build guides, checksums and six screenshots. Setup works offline and installs for the current user without administrator privileges. The ROM archive and generated original assets are excluded from GitHub, with an automated repository check.
 
@@ -97,7 +97,8 @@ Three save slots remain compatible with the earlier 0.7+ builds. Windows panoram
 
 ## Documentation and source
 
-- [Installation](docs/INSTALLATION.md) and [first-run setup](docs/SETUP.md)
+- [Windows installation](docs/INSTALLATION.md) and [Windows setup](docs/SETUP.md)
+- [Android installation](docs/ANDROID-INSTALLATION.md) and [Android setup/music](docs/ANDROID-SETUP.md)
 - [Build instructions](docs/BUILD.md)
 - [ROM-free publication policy](docs/ROM-FREE-POLICY.md)
 - [Third-party notices](THIRD-PARTY-NOTICES.md)
