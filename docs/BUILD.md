@@ -1,5 +1,7 @@
 # Building the ROM-import edition
 
+For the launcher-compatible portable Windows ZIP, use [RecompLauncher build instructions](RECOMPLAUNCHER.md#build-and-checks). The older setup EXE below is for standalone installation and is not accepted by RecompLauncher.
+
 Moon Patrol HD Remake Arcade PC-Port by edremix
 
 Build on Windows 10/11 x64 with Godot 4.5.1, its Windows x64 release export template and the .NET Framework C# compiler. Supply an unmodified standalone Node.js v24.22.1 executable and the compatible unmodified FBNeo libretro x64 DLL. Their full license notices are included under installer/Import; do not replace a binary with a differently licensed/versioned component without reviewing the matching notices.
