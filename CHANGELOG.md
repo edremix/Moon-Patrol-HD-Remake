@@ -1,6 +1,6 @@
 # Changes
 
-## 1.1.2 — RecompLauncher portable integration (unreleased)
+## 1.1.2 — RecompLauncher portable integration
 
 - Add a portable Windows x64 ZIP with recomplauncher.json next to a stable setup/play entry point; no installer or original game material is required in the download.
 - Add windowless verified ROM preparation, UTF-8 progress/errors, retained-copy rebuilds, current-build detection and recovery of interrupted setup.
