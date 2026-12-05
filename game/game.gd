@@ -158,7 +158,7 @@ var menu_row = 0
 var menu_axis_latched = false
 var notice = ""
 var notice_until = 0
-var save_root = "user://states"
+var save_root = AssetSource.user_path("states")
 
 func _message(value: String) -> void:
 	notice = value
@@ -340,7 +340,7 @@ func _ready() -> void:
 	if not connected.is_empty():
 		active_pad = connected[0]
 	var save = ConfigFile.new()
-	if save.load("user://score.cfg") == OK:
+	if save.load(AssetSource.user_path("score.cfg")) == OK:
 		highscore = save.get_value("game", "highscore", 10000)
 		hd_enabled = save.get_value("settings", "hd", true)
 		muted = save.get_value("settings", "muted", false)
@@ -441,6 +441,8 @@ func _exit_tree() -> void:
 	_save_score()
 
 func _open_import() -> void:
+	if OS.get_environment("RECOMPLAUNCHER") == "1":
+		return # Easy Setup owns content selection in a launcher-managed desktop session.
 	if import_open:
 		return
 	import_open = true
@@ -1142,7 +1144,7 @@ func _save_score() -> void:
 	save.set_value("game", "highscore", highscore)
 	save.set_value("settings", "hd", hd_enabled)
 	save.set_value("settings", "muted", muted)
-	save.save("user://score.cfg")
+	save.save(AssetSource.user_path("score.cfg"))
 
 func _burst(pos: Vector2, color: Color, count: int) -> void:
 	for i in count:
