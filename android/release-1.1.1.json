@@ -1,0 +1,12 @@
+{
+  "version": "1.1.1",
+  "filename": "Moon-Patrol-HD-1.1.1-Android-ROM-Import.apk",
+  "bytes": 52302039,
+  "sha256": "e46ea5f8790dbcd0508d24e44c680e96cb77d8e2d3103e9250fae2dc8cb4287e",
+  "source_commit": "df26eead10164ae2bd6334dea8c45341f23ac3b0",
+  "certificate_sha256": "9f9f9228e829c9e03a975a1ebb8e8f0890407fa9d18b050259e610ca4eaebe4b",
+  "template_sha256": "5c65ea869de294d14738371089b38d2ccf6a101e904e79a1df9f9db37b237711",
+  "transfer_blob": "94e36f998fa95166bda8840822db9c7a4518c27c",
+  "transfer_sha256": "55ad2e6b355610202c80decced9a6079162649b5b80dc2cffdc8a210ff3fafe0",
+  "note": "One-time byte-exact transport of the locally audited/signed ROM-free APK, using the official Godot template plus public APK bytes. No private signing key, ROM or original assets are included. The temporary unreferenced transport blob is unnecessary once the release APK is published."
+}

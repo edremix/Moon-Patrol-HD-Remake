@@ -1,0 +1,99 @@
+name: Attach audited Android preview
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-android.yml', 'tools/restore-android-release.cjs', 'android/release-1.1.1.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: android-release-1.1.1
+  cancel-in-progress: false
+jobs:
+  attach:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Restore and audit the already signed ROM-free APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $ProgressPreference='SilentlyContinue'
+          node tools/check-rom-free.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Source audit failed' }
+          $meta=Get-Content android/release-1.1.1.json -Raw | ConvertFrom-Json
+          $release=gh api ('repos/'+$env:GITHUB_REPOSITORY+'/releases/tags/v1.1.2') | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $release.draft) { throw 'Publish the joint Windows release first' }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $output=Join-Path (Get-Location) ('dist/'+$meta.filename)
+          $existing=$release.assets | Where-Object name -eq $meta.filename | Select-Object -First 1
+          if ($existing) {
+            if ($existing.digest -ne ('sha256:'+$meta.sha256)) { throw 'Refusing to overwrite an existing APK with different bytes' }
+            Invoke-WebRequest -Uri $existing.browser_download_url -OutFile $output -TimeoutSec 1200
+          } else {
+            $work=Join-Path $env:RUNNER_TEMP 'android-transfer'
+            New-Item -ItemType Directory -Force $work | Out-Null
+            $templates=Join-Path $work 'templates.zip'
+            Invoke-WebRequest 'https://github.com/godotengine/godot-builds/releases/download/4.5.1-stable/Godot_v4.5.1-stable_export_templates.tpz' -OutFile $templates -TimeoutSec 1200
+            if ((Get-FileHash -LiteralPath $templates).Hash.ToLowerInvariant() -ne '1998af37f1387684e2c211cdb483daf492fc64dc6b12096bddcdca25b6910c86') { throw 'Official template archive checksum mismatch' }
+            $zip=[IO.Compression.ZipFile]::OpenRead($templates)
+            $base=Join-Path $work 'android_release.apk'
+            try { [IO.Compression.ZipFileExtensions]::ExtractToFile($zip.GetEntry('templates/android_release.apk'),$base,$true) } finally { $zip.Dispose() }
+            $blob=gh api ('repos/'+$env:GITHUB_REPOSITORY+'/git/blobs/'+$meta.transfer_blob) | ConvertFrom-Json
+            if ($LASTEXITCODE -ne 0 -or $blob.encoding -ne 'base64') { throw 'Temporary APK transport is unavailable' }
+            $patch=Join-Path $work 'transfer.gz'
+            [IO.File]::WriteAllBytes($patch,[Convert]::FromBase64String($blob.content))
+            node tools/restore-android-release.cjs $base $patch $output
+            if ($LASTEXITCODE -ne 0) { throw 'Byte-exact Android transfer failed' }
+          }
+          if ((Get-FileHash -LiteralPath $output).Hash.ToLowerInvariant() -ne $meta.sha256) { throw 'Signed APK checksum mismatch' }
+          node tools/check-android-apk.cjs $output
+          if ($LASTEXITCODE -ne 0) { throw 'ROM-free APK audit failed' }
+          Copy-Item docs/ANDROID-INSTALLATION.md,docs/ANDROID-SETUP.md -Destination dist
+          $names=@($meta.filename,'ANDROID-INSTALLATION.md','ANDROID-SETUP.md')
+          $lines=foreach($name in $names){(Get-FileHash -LiteralPath ('dist/'+$name)).Hash.ToLowerInvariant()+'  '+$name}
+          [IO.File]::WriteAllText((Join-Path (Get-Location) 'dist/SHA256SUMS-ANDROID.txt'),(($lines -join "`n")+"`n"),[Text.UTF8Encoding]::new($false))
+      - name: Add Android files to the joint release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $meta=Get-Content android/release-1.1.1.json -Raw | ConvertFrom-Json
+          $release=gh api ('repos/'+$env:GITHUB_REPOSITORY+'/releases/tags/v1.1.2') | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $release.draft) { throw 'Joint release is not published' }
+          $headers=@{Authorization=('Bearer '+$env:GH_TOKEN);Accept='application/vnd.github+json';'X-GitHub-Api-Version'='2022-11-28'}
+          foreach($name in @($meta.filename,'ANDROID-INSTALLATION.md','ANDROID-SETUP.md','SHA256SUMS-ANDROID.txt')) {
+            $file='dist/'+$name
+            $expected='sha256:'+(Get-FileHash -LiteralPath $file).Hash.ToLowerInvariant()
+            $existing=$release.assets | Where-Object name -eq $name | Select-Object -First 1
+            if ($existing) {
+              if ($existing.digest -ne $expected) { throw ('Refusing to replace published asset: '+$name) }
+              continue
+            }
+            $url=$release.upload_url.Split('{')[0]+'?name='+[Uri]::EscapeDataString($name)
+            $type=if($name.EndsWith('.apk')){'application/vnd.android.package-archive'}else{'text/plain'}
+            $asset=Invoke-RestMethod -Uri $url -Method Post -Headers $headers -ContentType $type -InFile $file -TimeoutSec 1200
+            if ($asset.digest -ne $expected -or $asset.state -ne 'uploaded') { throw ('Android upload verification failed: '+$name) }
+          }
+          $release=gh api ('repos/'+$env:GITHUB_REPOSITORY+'/releases/'+$release.id) | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot verify joint release' }
+          foreach($name in @($meta.filename,'ANDROID-INSTALLATION.md','ANDROID-SETUP.md','SHA256SUMS-ANDROID.txt')) {
+            $asset=$release.assets | Where-Object name -eq $name | Select-Object -First 1
+            if (-not $asset -or $asset.digest -ne ('sha256:'+(Get-FileHash -LiteralPath ('dist/'+$name)).Hash.ToLowerInvariant())) { throw ('Missing or mismatched release file: '+$name) }
+          }
+          $notes=$release.body.Replace('This release adds Windows portable support; the separately prepared Android ROM-import APK is not attached here yet. It remains a device-untested preview with optional private music transfer.','This release includes Windows 1.1.2 portable support and the separately signed Android 1.1.1 ROM-import preview. Android is device-untested and uses optional private music transfer.')
+          if ($notes -notmatch '## Android 1.1.1 ROM-import preview') {
+            $notes+="`n`n## Android 1.1.1 ROM-import preview`n`nDownload **$($meta.filename)** and verify it with **SHA256SUMS-ANDROID.txt**. See **ANDROID-INSTALLATION.md** and **ANDROID-SETUP.md**. At first launch choose your own original Irem mpatrol.zip. The APK contains no ROM, generated original graphics/course data or original music. Landscape, touch controls, compatible system-paired Bluetooth gamepads, rewind and three save slots are included. Original music requires a private ZIP from your Windows installation; ROM import alone provides gameplay and sound effects.`n`nThe uploaded APK is byte-for-byte identical to the locally audited and signature-verified file. Its existing development certificate is unchanged; no private key was uploaded. No Internet or broad storage permissions are requested. Physical-device document-provider, Bluetooth and lifecycle tests remain outstanding, so Android is a preview.`n`n[Android 1.1.1 source](https://github.com/edremix/Moon-Patrol-HD-Remake/tree/$($meta.source_commit)).`n"
+          }
+          $body=@{body=$notes}|ConvertTo-Json
+          [IO.File]::WriteAllText('dist/joint-release-notes.json',$body,[Text.UTF8Encoding]::new($false))
+          $updated=gh api --method PATCH ('repos/'+$env:GITHUB_REPOSITORY+'/releases/'+$release.id) --input dist/joint-release-notes.json | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Assets are uploaded but release notes could not be updated' }
+          Write-Output $updated.html_url
