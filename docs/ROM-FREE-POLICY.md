@@ -1,5 +1,7 @@
 # ROM-free publication policy
 
+The audited **Windows-x64.zip** portable release is also allowed. Its root recomplauncher.json and stable setup/play entry point are required; it must not contain recompdata, retained ROMs, GameData, settings or save slots. ImportTools are retained as immutable release helpers so future preparation can rebuild locally; they never run during gameplay.
+
 Moon Patrol HD Remake Arcade PC-Port by edremix
 
 Publish only this curated source tree, its source archive, the Windows ROM-import installer, the audited Android ROM-import APK, checksums and these text guides. Do not upload any old ready-to-play package or APK, ROM archive, generated GameData, original graphics/audio, private music-transfer ZIP, trace fixture, cache, signing key, player save or private development log.

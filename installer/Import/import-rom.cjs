@@ -2,8 +2,9 @@
 // The game is native. FBNeo is used temporarily here only to render original audio.
 const fs=require('fs'),path=require('path'),zlib=require('zlib'),crypto=require('crypto'),cp=require('child_process');
 const base=path.resolve(__dirname),archive=path.resolve(process.argv[2]||''),out=path.resolve(process.argv[3]||'');
-const scratch=path.resolve(base,'scratch-'+crypto.randomUUID());
-if(!scratch.startsWith(base+path.sep)||out===path.parse(out).root)throw Error('Unsafe import directory');
+const scratchRoot=path.resolve(process.env.MPATROL_IMPORT_TMP||base);
+const scratch=path.resolve(scratchRoot,'scratch-'+crypto.randomUUID());
+if(!scratch.startsWith(scratchRoot+path.sep)||out===path.parse(out).root)throw Error('Unsafe import directory');
 const expected=fs.readFileSync(path.join(base,'rom-manifest.txt'),'utf8').trim().split(/\r?\n/).map(l=>{const [sha,size,name]=l.split('|');return {sha,size:+size,name}});
 const crcTable=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0});
 function crc(b){let n=0xffffffff;for(const x of b)n=crcTable[(n^x)&255]^(n>>>8);return(n^0xffffffff)>>>0}
@@ -32,4 +33,4 @@ for(const name of ['sprite-preview.png','sprite-contact.png','sprite-numbers.png
 const names=['original_course.json','sprites.png','tiles.png','background0.png','background1.png','background2.png',...tracks.map(([n])=>'music/'+n+'.wav')];
 const index={format:1,importer:'1.1.0',attribution:'Moon Patrol HD Remake Arcade PC-Port by edremix',sourceSha256:crypto.createHash('sha256').update(raw).digest('hex'),files:names.map(name=>{const b=fs.readFileSync(path.join(out,name));return{name,bytes:b.length,sha256:crypto.createHash('sha256').update(b).digest('hex')}})};
 fs.writeFileSync(path.join(out,'asset-index.json'),JSON.stringify(index,null,2));console.log('IMPORT PASS: graphics, course tables and six audio tracks generated from selected ROM.');
-}catch(error){console.error(error.message);process.exitCode=1}finally{if(scratch.startsWith(base+path.sep))fs.rmSync(scratch,{recursive:true,force:true})}
+}catch(error){console.error(error.message);process.exitCode=1}finally{if(scratch.startsWith(scratchRoot+path.sep))fs.rmSync(scratch,{recursive:true,force:true})}

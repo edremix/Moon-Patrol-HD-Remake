@@ -1,6 +1,13 @@
 extends RefCounted
 ## Original assets can be bundled or created by the Windows ROM importer.
+static func user_path(name: String) -> String:
+	var directory = OS.get_environment("RECOMPLAUNCHER_DATA")
+	return directory.path_join(name) if not directory.is_empty() else "user://" + name
+
 static func external_root() -> String:
+	var launcher_data = OS.get_environment("RECOMPLAUNCHER_DATA")
+	if not launcher_data.is_empty():
+		return launcher_data.path_join("GameData")
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--data-dir="):
 			return argument.trim_prefix("--data-dir=")
@@ -13,6 +20,9 @@ static func external_root() -> String:
 	return candidate if FileAccess.file_exists(candidate.path_join("asset-index.json")) else ""
 
 static func path(name: String) -> String:
+	var launcher_data = OS.get_environment("RECOMPLAUNCHER_DATA")
+	if not launcher_data.is_empty():
+		return launcher_data.path_join("GameData").path_join(name)
 	if name.begins_with("music/"):
 		var settings = ConfigFile.new()
 		if settings.load("user://rom-import.cfg") == OK:

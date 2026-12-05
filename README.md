@@ -1,10 +1,16 @@
 # Moon Patrol HD Remake
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 **Moon Patrol HD Remake Arcade PC-Port by edremix**
 
 An unofficial native Godot remake with HD/pixel views, original-data course playback, gamepad controls, rewind and persistent save states.
 
 <a href="https://www.buymeacoffee.com/edremix" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" style="height: 60px !important;width: 217px !important;" ></a>
+
+## RecompLauncher / portable play
+
+Use your own original Irem **mpatrol.zip** with the **Windows-x64.zip** portable build. Easy Setup verifies and imports it locally, then Play starts the native game. The existing setup EXE is for standalone installation. See [launcher support, build and test status](docs/RECOMPLAUNCHER.md). The portable ZIP must be attached to a release before catalog downloads gain this support.
 
 ## ROM-import edition only
 
