@@ -7,7 +7,8 @@ using System.Security.Cryptography;
 using System.Collections.Generic;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
-[assembly:System.Reflection.AssemblyVersion("1.1.3.0")]
+[assembly:System.Reflection.AssemblyTitle("Moon Patrol HD — Setup and Play")]
+[assembly:System.Reflection.AssemblyDescription("Offline ROM validation, native game startup and optional local Recomp Achievements integration.")]
 
 // One stable entry point for preparation and play. Never downloads or updates itself.
 static class MoonPatrol {
@@ -150,6 +151,7 @@ static class MoonPatrol {
                 else forwarded.Add(arg);
             }
             if(mode!="auto"&&mode!="windowed"&&mode!="fullscreen") throw new ArgumentException("Window mode must be auto, windowed or fullscreen.");
+            BundledIntegrity.Verify(Install);
             if(prepare) return Prepare(game);
             string generated=Path.Combine(Data,"GameData");
             if(!string.IsNullOrEmpty(game)||!Directory.Exists(generated)) {

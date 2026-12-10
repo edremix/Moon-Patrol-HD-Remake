@@ -3,7 +3,8 @@
 const fs=require('fs'),path=require('path'),zlib=require('zlib'),crypto=require('crypto'),cp=require('child_process');
 const base=path.resolve(__dirname),archive=path.resolve(process.argv[2]||''),out=path.resolve(process.argv[3]||'');
 const scratchRoot=path.resolve(process.env.MPATROL_IMPORT_TMP||base);
-const scratch=path.resolve(scratchRoot,'scratch-'+crypto.randomUUID());
+const scratch=path.resolve(scratchRoot,'s-'+crypto.randomBytes(8).toString('hex'));
+if(scratch.length>220)throw Error('Import scratch path is too long for the audio core. Choose a shorter RecompLauncher data directory.');
 if(!scratch.startsWith(scratchRoot+path.sep)||out===path.parse(out).root)throw Error('Unsafe import directory');
 const expected=fs.readFileSync(path.join(base,'rom-manifest.txt'),'utf8').trim().split(/\r?\n/).map(l=>{const [sha,size,name]=l.split('|');return {sha,size:+size,name}});
 const crcTable=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0});

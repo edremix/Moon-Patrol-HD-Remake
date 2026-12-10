@@ -44,6 +44,8 @@ if($LASTEXITCODE -ne 0){throw 'Achievement validation failed'}
 if($LASTEXITCODE -ne 0){throw 'Portable build failed'}
 $root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $stage=[IO.File]::ReadAllText((Join-Path $root 'build/latest-portable-stage.txt'))
+& (Join-Path $PSScriptRoot 'test-native-tools.ps1') -PackageFolder $stage
+if($LASTEXITCODE -ne 0){throw 'Native tool security validation failed'}
 $info=[Diagnostics.ProcessStartInfo]::new((Join-Path $stage 'Runtime/Moon-Patrol-Game.exe'))
 $info.UseShellExecute=$false;$info.CreateNoWindow=$true;$info.RedirectStandardOutput=$true;$info.RedirectStandardError=$true
 foreach($arg in @('--headless','--quit-after','3','--','--audit-assets')){$info.ArgumentList.Add($arg)}
@@ -53,6 +55,6 @@ if(-not $process.WaitForExit(60000)){$process.Kill($true);throw 'Runtime audit t
 $output=$stdout.GetAwaiter().GetResult()+$stderr.GetAwaiter().GetResult()
 Write-Output $output
 if($process.ExitCode -ne 0 -or $output -match 'SCRIPT ERROR|BUNDLED_ASSET .+ = true' -or ([regex]::Matches($output,'BUNDLED_ASSET .+ = false')).Count -ne 7){throw 'Embedded runtime audit failed'}
-$artifact=Join-Path $root 'dist/Moon-Patrol-HD-1.1.3-Windows-x64.zip'
+$artifact=Join-Path $root 'dist/Moon-Patrol-HD-1.1.4-Windows-x64.zip'
 $digest=(Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash.ToLowerInvariant()
-[IO.File]::WriteAllText((Join-Path $root 'dist/SHA256SUMS.txt'),($digest+'  Moon-Patrol-HD-1.1.3-Windows-x64.zip'+"`n"),[Text.UTF8Encoding]::new($false))
+[IO.File]::WriteAllText((Join-Path $root 'dist/SHA256SUMS.txt'),($digest+'  Moon-Patrol-HD-1.1.4-Windows-x64.zip'+"`n"),[Text.UTF8Encoding]::new($false))

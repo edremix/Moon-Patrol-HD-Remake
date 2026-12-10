@@ -8,6 +8,8 @@ An unofficial native Godot remake with HD/pixel views, original-data course play
 
 <a href="https://www.buymeacoffee.com/edremix" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" style="height: 60px !important;width: 217px !important;" ></a>
 
+Windows 1.1.4 development builds harden the offline import tools and verify packaged dependencies. See [Windows security review](docs/WINDOWS-SECURITY.md). New VirusTotal verification and listing approval remain pending.
+
 ## RecompLauncher / portable play
 
 Use your own original Irem **mpatrol.zip** with the **Windows-x64.zip** portable build. Easy Setup verifies and imports it locally, then Play starts the native game. The existing setup EXE is for standalone installation. See [launcher support, build and test status](docs/RECOMPLAUNCHER.md). The portable ZIP with its root launcher descriptor is available in the [joint v1.1.2 release](https://github.com/edremix/Moon-Patrol-HD-Remake/releases/tag/v1.1.2).

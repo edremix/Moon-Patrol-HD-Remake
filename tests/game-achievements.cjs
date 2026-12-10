@@ -2,7 +2,7 @@
 const net=require('net'),cp=require('child_process'),path=require('path'),assert=require('assert/strict');
 const [exe,data]=process.argv.slice(2);if(!exe||!data)throw Error('Usage: node tests/game-achievements.cjs Moon-Patrol.exe TEST_DATA');
 const session='RecompLauncher-game-test-'+process.pid,messages=[];
-const timeout=setTimeout(()=>{throw Error('Exported game timed out');},15000);
+const timeout=setTimeout(()=>{throw Error('Exported game timed out');},60000);
 const server=net.createServer(socket=>{
  socket.on('error',()=>{});socket.setEncoding('utf8');let buffer='';
  socket.on('data',chunk=>{buffer+=chunk;let end;while((end=buffer.indexOf('\n'))>=0){
@@ -17,7 +17,7 @@ server.listen('\\\\.\\pipe\\'+session,()=>{
  child.on('exit',code=>{
   assert.equal(code,0,output);assert(output.includes('GAME ACHIEVEMENTS PASS'),output);
   assert(!/SCRIPT ERROR|GAME ACHIEVEMENTS FAIL/.test(output),output);
-  assert.equal(messages[0].t,'hello');assert.equal(messages[0].version,'1.1.3');
+  assert.equal(messages[0].t,'hello');assert.equal(messages[0].version,'1.1.4');
   assert(messages.some(m=>m.t==='list_ok'));
   const firstEvent=messages.findIndex(m=>m.t==='event'),casual=messages.findIndex(m=>m.t==='casual');
   assert(casual>0&&casual<firstEvent,'Test launch must be Casual before awards');

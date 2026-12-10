@@ -74,7 +74,7 @@ sealed class AchievementChannel : IDisposable {
             if(handle==null || handle.IsInvalid)throw new IOException("Achievement pipe busy");
             pipe=new FileStream(handle,FileAccess.ReadWrite,4096,true);
             var writer=new StreamWriter(pipe,new UTF8Encoding(false),4096,true);
-            Write(writer,"{\"t\":\"hello\",\"sdk\":1,\"console\":\"\",\"memory\":false,\"version\":\"1.1.3\"}");
+            Write(writer,"{\"t\":\"hello\",\"sdk\":1,\"console\":\"\",\"memory\":false,\"version\":\"1.1.4\"}");
             var reader=new Thread(Read);reader.IsBackground=true;reader.Start();
             foreach(string message in queue.GetConsumingEnumerable()) {if(stopped)break;Write(writer,message);}
         } catch(Exception error) {if(diagnostic!=null)diagnostic(error);} finally {Stop();}

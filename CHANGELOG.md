@@ -1,5 +1,13 @@
 # Changes
 
+## 1.1.4 — Windows package hardening
+
+- Restrict offline audio rendering to the bundled checksum-pinned FBNeo core and fixed native entry points; remove unused diagnostic modes.
+- Add embedded dependency verification, build inventory, product/version resources and deterministic managed builds.
+- Guard the native audio core against overly long scratch paths and use shorter private scratch names.
+- Add native-tool regression checks and a documented review of the 1.1.2 VirusTotal findings. A fresh external scan and listing review are still required; no clean scan is claimed.
+
+
 ## 1.1.3 — Recomp Achievements client (hosted activation pending)
 
 - Add an optional Windows events channel through Moon-Patrol.exe, with standalone no-op behaviour and bounded background communication.
