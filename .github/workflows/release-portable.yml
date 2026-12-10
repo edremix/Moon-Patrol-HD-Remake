@@ -4,6 +4,11 @@ on:
     branches: [main, recomplauncher-support, recomplauncher-achievements]
     paths: ['.github/workflows/release-portable.yml', 'tools/ci-portable.ps1']
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the newly built bytes (requires a separate antivirus review)
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -31,7 +36,7 @@ jobs:
       - name: Look up public catalog ID for achievement list
         run: node tools/find-recomp-catalog.cjs
       - name: Publish verified Windows portable release
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

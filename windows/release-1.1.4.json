@@ -1,0 +1,10 @@
+{
+  "version": "1.1.4",
+  "filename": "Moon-Patrol-HD-1.1.4-Windows-x64.zip",
+  "bytes": 91220125,
+  "sha256": "1412ae279062b277c7f5b620dc3a23551a8ae092654ef68359107e63f25af039",
+  "source_commit": "d277a68daa7d49c5e50e0b4b32932c929bb87100",
+  "starter_sha256": "8896ed2a3243c546bf039d563dcaf02f5da402c2b4a8d80752a44c7e66b82e62",
+  "audio_frontend_sha256": "c04d3c1689b177b4b0b7f8dfabd41db8bb12babcf2b0256ec66b011374168a22",
+  "note": "Exact locally tested and VirusTotal-scanned ROM-free ZIP; upload without rebuilding. Release-tag documentation/workflow changes do not change the compiled source commit."
+}
