@@ -39,7 +39,7 @@ New-Item -ItemType Directory -Force $tools | Out-Null
 Copy-Item -LiteralPath $NodeExe -Destination (Join-Path $tools 'node.exe')
 Copy-Item -LiteralPath $FbneoDll -Destination (Join-Path $tools 'fbneo_libretro.dll')
 Copy-Item (Join-Path $root 'installer\Import\*.cjs'),(Join-Path $root 'installer\Import\*LICENSE.txt'),$manifest -Destination $tools
-& $csc /nologo /target:exe /platform:x64 ('/out:'+(Join-Path $tools 'RenderAudio.exe')) (Join-Path $root 'installer\Import\RenderAudio.cs')
+& (Join-Path $PSScriptRoot 'compile-managed.ps1') -Output (Join-Path $tools 'RenderAudio.exe') -Sources @((Join-Path $root 'installer/Import/RenderAudio.cs'))
 if($LASTEXITCODE -ne 0){throw 'Audio frontend compilation failed'}
 Copy-Item -LiteralPath (Join-Path $build 'Moon-Patrol.exe') -Destination (Join-Path $stage 'Moon-Patrol.exe')
 & $csc /nologo /target:winexe /define:UNINSTALLER ('/out:'+(Join-Path $stage 'Uninstall.exe')) "/win32icon:$icon" @references $source

@@ -5,8 +5,9 @@ const WHITE = Color("fff4dc")
 const CYAN = Color("4affee")
 const PINK = Color("f759bd")
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-const VERSION = "1.1.0"
+const VERSION = "1.1.4"
 const AssetSource = preload("res://asset_source.gd")
+var achievements = preload("res://achievement_events.gd").new()
 var assets_ready = false
 var import_open = false
 var import_shortcut: Button
@@ -245,6 +246,7 @@ func _load_state(slot: int = selected_slot) -> bool:
 		return false
 	if original_motion == null:
 		original_motion = OriginalMotion.new(CourseData.DATA)
+	achievements.loaded()
 	route = CourseData.build(payload.snapshot.course > 0)
 	_restore_snapshot(payload.snapshot)
 	save_menu = false
@@ -308,6 +310,9 @@ func _notification(what: int) -> void:
 		_pause()
 
 func _ready() -> void:
+	for argument in OS.get_cmdline_user_args():
+		if argument.contains("test") or argument.contains("preview") or argument.begins_with("--section") or argument.begins_with("--distance"):
+			achievements.casual("debug")
 	if OS.get_name() == "Android":
 		_update_layout()
 		var overlay = CanvasLayer.new()
@@ -356,6 +361,9 @@ func _ready() -> void:
 	music.volume_db = -7.0
 	add_child(music)
 	music.finished.connect(_on_music_finished)
+	if "--achievement-test" in OS.get_cmdline_user_args():
+		test_mode = true
+		_achievement_test.call_deferred()
 	if "--state-restart-test" in OS.get_cmdline_user_args():
 		test_mode = true
 		_state_restart_test.call_deferred()
@@ -668,6 +676,7 @@ func _start_or_credit() -> void:
 		_pause()
 
 func _start_game() -> void:
+	achievements.new_run()
 	save_menu = false
 	rewind_history.clear()
 	rewind_music.clear()
@@ -750,6 +759,7 @@ func _fire() -> void:
 	_tone("shot", 1300, 0.06)
 
 func _physics_process(delta: float) -> void:
+	achievements.tick()
 	if import_shortcut != null:
 		import_shortcut.visible = state == "title" and not import_open
 	if not assets_ready or import_open:
@@ -766,6 +776,7 @@ func _physics_process(delta: float) -> void:
 		rewind_timer += delta * 120.0
 		while rewind_timer >= 1 and not rewind_history.is_empty():
 			rewind_timer -= 1
+			achievements.casual("rewind")
 			_restore_snapshot(rewind_history.back())
 			if rewind_history.size() > 1:
 				rewind_history.pop_back()
@@ -796,6 +807,7 @@ func _physics_process(delta: float) -> void:
 				_play_music("main_theme")
 			else:
 				state = "gameover"
+				achievements.game_over(score)
 				_save_score()
 				_play_music("game_over")
 	_update_audio()
@@ -953,6 +965,7 @@ func _kill_enemy(enemy: Dictionary) -> void:
 	if enemy.get("dead", false):
 		return
 	enemy.dead = true
+	achievements.aircraft()
 	_burst(_enemy_pos(enemy), CYAN, 14)
 	_add_score(100)
 	var group_id: int = enemy.get("group", -1)
@@ -1099,6 +1112,7 @@ func _update_game(dt: float) -> void:
 	_update_particles(dt)
 	var new_checkpoint = clampi(int((distance + x - 16 - 248) / CourseData.LENGTH), 0, CourseData.COUNT)
 	if new_checkpoint > checkpoint:
+		achievements.checkpoint(course, new_checkpoint)
 		checkpoint = new_checkpoint
 		saved_checkpoint = checkpoint
 		banner_timer = 2.2
@@ -1124,6 +1138,7 @@ func _update_game(dt: float) -> void:
 func _die() -> void:
 	if state != "playing":
 		return
+	achievements.clean = false
 	lives -= 1
 	state = "dying"
 	death_timer = 2.8
@@ -1135,6 +1150,7 @@ func _die() -> void:
 func _add_score(points: int) -> void:
 	var old = score
 	score += points
+	achievements.score_changed(old, score)
 	if int(score / 10000) > int(old / 10000):
 		lives = mini(5, lives + 1)
 	highscore = maxi(highscore, score)
@@ -1532,6 +1548,37 @@ func _draw_hd_world() -> void:
 	for p in particles:
 		draw_circle(p.pos, maxf(0.3, p.life * 2), p.color, true, -1, true)
 
+
+func _achievement_test() -> void:
+	# Explicit checks and side effects also execute in an exported release.
+	test_invulnerable = true
+	_start_game()
+	_add_score(25000)
+	_kill_enemy({"x":170.0,"y":60.0,"type":0,"phase":0.0})
+	distance = CourseData.LENGTH * 5 + 512
+	_update_game(0.01)
+	var passed = achievements.emitted.has("normal_f") and achievements.emitted.has("score_25000") and achievements.emitted.has("first_aircraft")
+	save_root = AssetSource.user_path("achievement-test-states")
+	var saved = _save_state(1)
+	var loaded = _load_state(1)
+	passed = passed and saved and loaded and achievements.tainted
+	_record_rewind()
+	rewind_key_down = true
+	_physics_process(0.02)
+	rewind_key_down = false
+	_physics_process(0.02)
+	lives = 1
+	_die()
+	_physics_process(3.0)
+	passed = passed and state == "gameover" and achievements.submitted
+	print("GAME ACHIEVEMENTS ", "PASS" if passed else "FAIL")
+	music.stop()
+	music.stream = null
+	audio.stop()
+	synth = null
+	audio.stream = null
+	await get_tree().create_timer(0.25).timeout
+	get_tree().quit(0 if passed else 1)
 
 func _smoke_test() -> void:
 	_start_game()

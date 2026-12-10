@@ -7,7 +7,8 @@ using System.Security.Cryptography;
 using System.Collections.Generic;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
-[assembly:System.Reflection.AssemblyVersion("1.1.2.0")]
+[assembly:System.Reflection.AssemblyTitle("Moon Patrol HD — Setup and Play")]
+[assembly:System.Reflection.AssemblyDescription("Offline ROM validation, native game startup and optional local Recomp Achievements integration.")]
 
 // One stable entry point for preparation and play. Never downloads or updates itself.
 static class MoonPatrol {
@@ -150,6 +151,7 @@ static class MoonPatrol {
                 else forwarded.Add(arg);
             }
             if(mode!="auto"&&mode!="windowed"&&mode!="fullscreen") throw new ArgumentException("Window mode must be auto, windowed or fullscreen.");
+            BundledIntegrity.Verify(Install);
             if(prepare) return Prepare(game);
             string generated=Path.Combine(Data,"GameData");
             if(!string.IsNullOrEmpty(game)||!Directory.Exists(generated)) {
@@ -166,7 +168,22 @@ static class MoonPatrol {
             if(mode=="fullscreen"||(mode=="auto"&&Environment.GetEnvironmentVariable("RECOMPLAUNCHER_MODE")=="bigpicture")) runtime.Add("--fullscreen");
             else if(mode=="windowed") runtime.Add("--windowed");
             runtime.Add("--"); runtime.Add("--data-dir="+generated); runtime.AddRange(forwarded);
-            using(var process=Process.Start(ProcessInfo(Path.Combine(Install,"Runtime","Moon-Patrol-Game.exe"),runtime,false))) {process.WaitForExit(); return process.ExitCode;}
+            using(var channel=new AchievementChannel()) {
+                var info=ProcessInfo(Path.Combine(Install,"Runtime","Moon-Patrol-Game.exe"),runtime,channel.Enabled);
+                if(channel.Enabled) {
+                    info.EnvironmentVariables["MPATROL_ACH_EVENTS"]="1";
+                    if(forwarded.Any(a=>a.Contains("test")||a.Contains("preview")||a.StartsWith("--section")||a.StartsWith("--distance"))) channel.Casual("debug");
+                }
+                using(var process=new Process {StartInfo=info}) {
+                    if(channel.Enabled) {
+                        process.OutputDataReceived+=(sender,e)=>{if(e.Data!=null && !channel.Accept(e.Data)) Console.WriteLine(e.Data);};
+                        process.ErrorDataReceived+=(sender,e)=>{if(e.Data!=null) Console.Error.WriteLine(e.Data);};
+                    }
+                    process.Start();
+                    if(channel.Enabled) {process.BeginOutputReadLine();process.BeginErrorReadLine();}
+                    process.WaitForExit(); return process.ExitCode;
+                }
+            }
         } catch(Exception error) {
             Progress("Moon Patrol could not continue: "+error.Message+" Close other preparation runs, check free space, and try Set Up again.");
             if(!prepare&&!Managed) MessageBox.Show(error.Message,"Moon Patrol HD",MessageBoxButtons.OK,MessageBoxIcon.Error);

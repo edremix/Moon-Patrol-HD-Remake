@@ -34,16 +34,40 @@ Copy-Item -LiteralPath (Join-Path $root 'build/Moon-Patrol.exe') -Destination (J
 Copy-Item -LiteralPath $NodeExe -Destination (Join-Path $import 'node.exe')
 Copy-Item -LiteralPath $FbneoDll -Destination (Join-Path $import 'fbneo_libretro.dll')
 Copy-Item (Join-Path $root 'installer/Import/*.cjs'),(Join-Path $root 'installer/Import/*LICENSE.txt'),(Join-Path $root 'installer/rom-manifest.txt') -Destination $import
-$csc=Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-& $csc /nologo /target:exe /platform:x64 ('/out:'+(Join-Path $import 'RenderAudio.exe')) (Join-Path $root 'installer/Import/RenderAudio.cs')
+& (Join-Path $PSScriptRoot 'compile-managed.ps1') -Output (Join-Path $import 'RenderAudio.exe') -Sources @((Join-Path $root 'installer/Import/RenderAudio.cs'))
 if($LASTEXITCODE -ne 0){throw 'Audio renderer compilation failed'}
-& $csc /nologo /target:winexe /platform:x64 /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll ('/win32icon:'+(Join-Path $root 'game/assets/icon.ico')) ('/out:'+(Join-Path $stage 'Moon-Patrol.exe')) (Join-Path $root 'launcher/MoonPatrol.cs')
+# Compile the complete executable/importer inventory into the starter itself.
+$inventory=@(Get-ChildItem -LiteralPath $import,$runtime -File | Sort-Object FullName | ForEach-Object {
+ $name=[IO.Path]::GetRelativePath($stage,$_.FullName).Replace('\','/')
+ [ordered]@{name=$name;bytes=$_.Length;sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()}
+})
+$integrity=Join-Path $build 'BundledIntegrity.cs'
+$checks=@($inventory | ForEach-Object {'Check(root,"'+$_.name+'","'+$_.sha256+'");'}) -join "
+"
+$code=@'
+using System;using System.IO;using System.Security.Cryptography;
+static class BundledIntegrity {
+ static void Check(string root,string relative,string expected) {
+  string file=Path.Combine(root,relative.Replace('/',Path.DirectorySeparatorChar));
+  using(var input=File.OpenRead(file))using(var sha=SHA256.Create()) {
+   string actual=BitConverter.ToString(sha.ComputeHash(input)).Replace("-","").ToLowerInvariant();
+   if(actual!=expected)throw new IOException("Package integrity check failed: "+relative+". Restore the original download.");
+  }
+ }
+ public static void Verify(string root) { CHECKS }
+}
+'@
+[IO.File]::WriteAllText($integrity,$code.Replace('CHECKS',$checks),[Text.UTF8Encoding]::new($false))
+& (Join-Path $PSScriptRoot 'compile-managed.ps1') -Output (Join-Path $stage 'Moon-Patrol.exe') -Target winexe -Sources @((Join-Path $root 'launcher/MoonPatrol.cs'),(Join-Path $root 'launcher/AchievementChannel.cs'),$integrity)
 if($LASTEXITCODE -ne 0){throw 'Portable entry point compilation failed'}
+$inventory+=@([ordered]@{name='Moon-Patrol.exe';bytes=(Get-Item (Join-Path $stage 'Moon-Patrol.exe')).Length;sha256=(Get-FileHash -LiteralPath (Join-Path $stage 'Moon-Patrol.exe') -Algorithm SHA256).Hash.ToLowerInvariant()})
+[IO.File]::WriteAllText((Join-Path $stage 'BUILD-INVENTORY.json'),(ConvertTo-Json -InputObject ([ordered]@{format=1;version='1.1.4';files=$inventory}) -Depth 5),[Text.UTF8Encoding]::new($false))
 Copy-Item -LiteralPath (Join-Path $root 'recomplauncher.json') -Destination $stage
 Copy-Item -LiteralPath (Join-Path $root 'README.md'),(Join-Path $root 'THIRD-PARTY-NOTICES.md') -Destination $docs
 Copy-Item (Join-Path $root 'docs/*.md') -Destination $docs
+Copy-Item -LiteralPath (Join-Path $root 'docs/achievements.template.json') -Destination $docs
 Copy-Item -LiteralPath (Join-Path $root 'licenses') -Destination $docs -Recurse
-$output=Join-Path $dist 'Moon-Patrol-HD-1.1.2-Windows-x64.zip'
+$output=Join-Path $dist 'Moon-Patrol-HD-1.1.4-Windows-x64.zip'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 # Never include generated GameData, ROMs, recompdata, keys or player settings.
 if(Test-Path -LiteralPath $output){Remove-Item -LiteralPath $output}
