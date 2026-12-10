@@ -8,6 +8,8 @@ An unofficial native Godot remake with HD/pixel views, original-data course play
 
 <a href="https://www.buymeacoffee.com/edremix" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" style="height: 60px !important;width: 217px !important;" ></a>
 
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/J3J51IXR7B)
+
 Windows 1.1.4 hardens the offline import tools and verifies packaged dependencies. The exact published ZIP was scanned by VirusTotal (0/66); the starter has 2/67 detections and the audio importer 1/67. See the release notes for exact report links and [Windows security review](docs/WINDOWS-SECURITY.md) for implementation details. These scan observations do not constitute listing approval.
 
 ## RecompLauncher / portable play
