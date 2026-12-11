@@ -11,3 +11,5 @@ Moon Patrol HD Remake Arcade PC-Port by edremix
 The source release does not include Node/FBNeo binaries; a ROM-import installer includes them temporarily for offline asset generation. They are not installed as game runtime dependencies. Original ROMs are supplied by the user, not this repository.
 
 The Android ROM-import APK contains Godot and Rajdhani notices under game/legal (exported as legal/), also accessible through OPEN-SOURCE NOTICES in the import screen. It contains neither Node nor FBNeo. Its Storage Access Framework Activity and native data decoder are project source; the small GodotApp compile stub is not packaged.
+
+The 1.2.0 achievement challenge design is inspired by PaulGoesDEV’s Moon Patrol Arcade set: https://retroachievements.org/game/15659. Native event implementation and adapted titles/descriptions are project work. No RA badges, artwork, memory conditions or account data are bundled.

@@ -61,13 +61,13 @@ static class BundledIntegrity {
 & (Join-Path $PSScriptRoot 'compile-managed.ps1') -Output (Join-Path $stage 'Moon-Patrol.exe') -Target winexe -Sources @((Join-Path $root 'launcher/MoonPatrol.cs'),(Join-Path $root 'launcher/AchievementChannel.cs'),$integrity)
 if($LASTEXITCODE -ne 0){throw 'Portable entry point compilation failed'}
 $inventory+=@([ordered]@{name='Moon-Patrol.exe';bytes=(Get-Item (Join-Path $stage 'Moon-Patrol.exe')).Length;sha256=(Get-FileHash -LiteralPath (Join-Path $stage 'Moon-Patrol.exe') -Algorithm SHA256).Hash.ToLowerInvariant()})
-[IO.File]::WriteAllText((Join-Path $stage 'BUILD-INVENTORY.json'),(ConvertTo-Json -InputObject ([ordered]@{format=1;version='1.1.4';files=$inventory}) -Depth 5),[Text.UTF8Encoding]::new($false))
+[IO.File]::WriteAllText((Join-Path $stage 'BUILD-INVENTORY.json'),(ConvertTo-Json -InputObject ([ordered]@{format=1;version='1.2.0';files=$inventory}) -Depth 5),[Text.UTF8Encoding]::new($false))
 Copy-Item -LiteralPath (Join-Path $root 'recomplauncher.json') -Destination $stage
 Copy-Item -LiteralPath (Join-Path $root 'README.md'),(Join-Path $root 'THIRD-PARTY-NOTICES.md') -Destination $docs
 Copy-Item (Join-Path $root 'docs/*.md') -Destination $docs
 Copy-Item -LiteralPath (Join-Path $root 'docs/achievements.template.json') -Destination $docs
 Copy-Item -LiteralPath (Join-Path $root 'licenses') -Destination $docs -Recurse
-$output=Join-Path $dist 'Moon-Patrol-HD-1.1.4-Windows-x64.zip'
+$output=Join-Path $dist 'Moon-Patrol-HD-1.2.0-Windows-x64.zip'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 # Never include generated GameData, ROMs, recompdata, keys or player settings.
 if(Test-Path -LiteralPath $output){Remove-Item -LiteralPath $output}

@@ -1,126 +1,198 @@
 {
   "format": 1,
   "source": "events",
-  "versions": ">=1.1.3",
+  "versions": ">=1.2.0 <2.0",
   "achievements": [
     {
-      "id": 1,
-      "title": "First Footprints",
-      "description": "Reach checkpoint B on the normal course.",
+      "id": 101,
+      "title": "Lunar Score I",
+      "description": "Reach 20,000 points during one run.",
       "points": 5,
-      "event": "checkpoint_b",
-      "type": "progression"
+      "event": "arcade_score_20000"
     },
     {
-      "id": 2,
-      "title": "First Sector",
-      "description": "Reach checkpoint F on the normal course.",
+      "id": 102,
+      "title": "Lunar Score II",
+      "description": "Reach 40,000 points during one run.",
       "points": 10,
-      "event": "normal_f",
-      "type": "progression"
+      "event": "arcade_score_40000"
     },
     {
-      "id": 3,
-      "title": "Over the Horizon",
-      "description": "Reach checkpoint K on the normal course.",
+      "id": 103,
+      "title": "Lunar Score III",
+      "description": "Reach 80,000 points during one run.",
+      "points": 25,
+      "event": "arcade_score_80000"
+    },
+    {
+      "id": 104,
+      "title": "Beginner Patrol Complete",
+      "description": "Finish the entire Beginner course.",
       "points": 10,
-      "event": "normal_k",
-      "type": "progression"
-    },
-    {
-      "id": 4,
-      "title": "Deep Patrol",
-      "description": "Reach checkpoint P on the normal course.",
-      "points": 10,
-      "event": "normal_p",
-      "type": "progression"
-    },
-    {
-      "id": 5,
-      "title": "Final Approach",
-      "description": "Reach checkpoint U on the normal course.",
-      "points": 10,
-      "event": "normal_u",
-      "type": "progression"
-    },
-    {
-      "id": 6,
-      "title": "Moon Patrol",
-      "description": "Complete the normal course.",
-      "points": 50,
-      "event": "normal_course_clear",
+      "event": "arcade_beginner_clear",
       "type": "win"
     },
     {
-      "id": 7,
-      "title": "Champion's Opening",
-      "description": "Reach checkpoint F on the champion course.",
-      "points": 10,
-      "event": "champion_f"
-    },
-    {
-      "id": 8,
-      "title": "Champion's Resolve",
-      "description": "Reach checkpoint P on the champion course.",
+      "id": 105,
+      "title": "Champion Patrol I",
+      "description": "Finish the first Champion course in a run.",
       "points": 25,
-      "event": "champion_p"
+      "event": "arcade_champion_1"
     },
     {
-      "id": 9,
-      "title": "Lunar Champion",
-      "description": "Complete a champion course.",
+      "id": 106,
+      "title": "Champion Patrol II",
+      "description": "Finish the second Champion course in a run.",
       "points": 50,
-      "event": "champion_course_clear",
-      "type": "win"
+      "event": "arcade_champion_2"
     },
     {
-      "id": 10,
-      "title": "Five Figures",
-      "description": "Earn 10,000 points in one run.",
-      "points": 5,
-      "event": "score_10000"
-    },
-    {
-      "id": 11,
-      "title": "Patrol Veteran",
-      "description": "Earn 25,000 points in one run.",
-      "points": 10,
-      "event": "score_25000"
-    },
-    {
-      "id": 12,
-      "title": "Lunar Legend",
-      "description": "Earn 50,000 points in one run.",
+      "id": 107,
+      "title": "Unbroken Champion 0-E",
+      "description": "Finish Champion sector 0-E with no life lost since the start of a fresh run.",
       "points": 25,
-      "event": "score_50000"
+      "event": "arcade_deathless_0e"
     },
     {
-      "id": 13,
-      "title": "Clear Skies",
-      "description": "Destroy an aircraft.",
+      "id": 108,
+      "title": "Unbroken Champion E-J",
+      "description": "Finish Champion sector E-J with no life lost since the start of a fresh run.",
+      "points": 25,
+      "event": "arcade_deathless_ej"
+    },
+    {
+      "id": 109,
+      "title": "Unbroken Champion J-O",
+      "description": "Finish Champion sector J-O with no life lost since the start of a fresh run.",
+      "points": 25,
+      "event": "arcade_deathless_jo"
+    },
+    {
+      "id": 110,
+      "title": "Unbroken Champion O-T",
+      "description": "Finish Champion sector O-T with no life lost since the start of a fresh run.",
+      "points": 25,
+      "event": "arcade_deathless_ot"
+    },
+    {
+      "id": 111,
+      "title": "Unbroken Champion T-Z",
+      "description": "Finish Champion sector T-Z with no life lost since the start of a fresh run.",
+      "points": 25,
+      "event": "arcade_deathless_tz"
+    },
+    {
+      "id": 112,
+      "title": "A Full Fleet",
+      "description": "Collect all three score-based extra lives in a fresh run without dying.",
+      "points": 25,
+      "event": "arcade_three_bonus_lives"
+    },
+    {
+      "id": 113,
+      "title": "Hovercraft Intercepted",
+      "description": "Shoot down the ground-skimming hovercraft.",
+      "points": 10,
+      "event": "arcade_hovercraft"
+    },
+    {
+      "id": 114,
+      "title": "Violet Interceptor Down",
+      "description": "Destroy a violet type-1 UFO. Adapted from the arcade diving-UFO challenge.",
       "points": 5,
-      "event": "first_aircraft"
+      "event": "arcade_interceptor"
     },
     {
-      "id": 14,
-      "title": "Air Defence",
-      "description": "Destroy 20 aircraft in one run.",
-      "points": 10,
-      "event": "aircraft_20"
+      "id": 115,
+      "title": "Four-Ship Sweep",
+      "description": "Eliminate every member of one four-UFO group.",
+      "points": 5,
+      "event": "arcade_squadron_4"
     },
     {
-      "id": 15,
-      "title": "Steady Wheels",
-      "description": "Travel between consecutive checkpoints without losing a life, loading a state or rewinding.",
+      "id": 116,
+      "title": "Five-Ship Sweep",
+      "description": "Eliminate every member of one five-UFO group.",
       "points": 10,
-      "event": "clean_section"
+      "event": "arcade_squadron_5"
+    },
+    {
+      "id": 117,
+      "title": "Lunar Gardener",
+      "description": "Destroy a lunar plant.",
+      "points": 10,
+      "event": "arcade_plant"
+    },
+    {
+      "id": 118,
+      "title": "058 on the Clock",
+      "description": "Complete Beginner 0-E with a displayed sector time of 058 or less, without dying or restoring progress.",
+      "points": 25,
+      "event": "arcade_fast_0e"
+    },
+    {
+      "id": 119,
+      "title": "Wheels on the Moon",
+      "description": "Traverse Beginner P-R without jumping, including a jump carried into the section.",
+      "points": 5,
+      "event": "arcade_no_jump_pr"
+    },
+    {
+      "id": 120,
+      "title": "Silent Passage",
+      "description": "Traverse Beginner V-W without firing a shot.",
+      "points": 5,
+      "event": "arcade_no_fire_vw"
+    },
+    {
+      "id": 121,
+      "title": "Champion Flat Out",
+      "description": "Hold full right input throughout Champion J-K.",
+      "points": 25,
+      "event": "arcade_full_jk"
+    },
+    {
+      "id": 122,
+      "title": "Mining at Minimum",
+      "description": "Hold full left input throughout Beginner J-M.",
+      "points": 5,
+      "event": "arcade_min_jm"
+    },
+    {
+      "id": 123,
+      "title": "Incoming Fire Stopped",
+      "description": "Shoot an enemy projectile that does not make craters.",
+      "points": 5,
+      "event": "arcade_projectile"
+    },
+    {
+      "id": 124,
+      "title": "Crater Averted",
+      "description": "Shoot a crater-making enemy projectile before it lands.",
+      "points": 5,
+      "event": "arcade_crater_prevented"
+    },
+    {
+      "id": 125,
+      "title": "First Sector Secured",
+      "description": "Reach E from the start of the Beginner course.",
+      "points": 5,
+      "event": "arcade_beginner_e",
+      "type": "progression"
+    },
+    {
+      "id": 126,
+      "title": "Time Pays",
+      "description": "Receive a positive sector time bonus.",
+      "points": 5,
+      "event": "arcade_time_bonus"
     }
   ],
   "leaderboards": [
     {
       "id": 1,
       "title": "Patrol Score",
-      "description": "Current-run score submitted at natural Game Over. Rewind and loaded-state sessions are Casual.",
+      "description": "Current-run score at natural Game Over. Restored/test sessions are Casual.",
       "format": "score",
       "lower_is_better": false
     }
