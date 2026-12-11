@@ -1,6 +1,9 @@
 # Changes
 
-## 1.2.0 — arcade-inspired achievements (development)
+## 1.2.0 — arcade-inspired achievements
+
+- Ship Windows and Android from the same game source at version 1.2.0. Android package code 14 preserves the existing signing identity. Shared extra-life and sector-label fixes now reach Android too.
+- Enforce platform version parity in the source audit. RecompLauncher hosted achievement transport remains Windows-only; Android music import and touch controls remain platform-specific.
 
 - Replace the preliminary achievement template with 26 arcade-inspired native event goals, credited to PaulGoesDEV’s RetroAchievements design; new IDs 101–126 avoid reusing retired 1–15.
 - Add separate Champion loop completions, strict fresh-run deathless/fleet rules, group/target/projectile events and section-specific jump/fire/throttle checks. The non-diving violet interceptor and displayed 058-or-less target are documented adaptations.
@@ -30,3 +33,4 @@
 - Launcher sessions now keep native save slots, existing INI settings, logs, original-content imports and caches under RECOMPLAUNCHER_DATA. Existing standalone per-user paths and save/config formats are unchanged; no automatic old-profile migration runs. Restore any existing launcher save backup through the launcher's Saves tab.
 - Expose HD/pixel mode, mute and window mode in the launcher; Big Picture starts fullscreen. No self-update or network download runs.
 - Attach the exact signed Android 1.1.1 ROM-import preview, English installation/setup guides and Android checksums alongside the Windows portable ZIP. Its original development signing identity is preserved without publishing a private key. Physical-device validation remains pending; original music uses optional private transfer from Windows.
+

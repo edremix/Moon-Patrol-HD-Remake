@@ -25,3 +25,5 @@ for(const name of files){
 }
 if(errors.length){console.error(errors.join('\n'));process.exit(1)}
 console.log(`ROM-FREE AUDIT PASS: ${files.length} source files; no ROMs, generated original assets, archives, executables or credentials.`);
+require('./check-version-parity.cjs');
+

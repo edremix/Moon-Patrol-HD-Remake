@@ -81,4 +81,5 @@ try {
  & $Godot --headless --path (Join-Path $root 'game') --export-release 'Android ROM Import'
  if($LASTEXITCODE -ne 0){throw 'Android export failed'}
 } finally {[IO.File]::WriteAllText($presetPath,$original,[Text.UTF8Encoding]::new($false))}
-Get-FileHash -LiteralPath (Join-Path $root 'dist/Moon-Patrol-HD-1.1.1-Android-ROM-Import.apk') -Algorithm SHA256
+Get-FileHash -LiteralPath (Join-Path $root 'dist/Moon-Patrol-HD-1.2.0-Android-ROM-Import.apk') -Algorithm SHA256
+

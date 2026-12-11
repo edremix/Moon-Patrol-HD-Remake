@@ -14,7 +14,11 @@ Windows 1.1.4 hardens the offline import tools and verifies packaged dependencie
 
 ## Windows 1.2.0: arcade-inspired achievements
 
-Windows 1.2.0 replaces the preliminary 15-goal list with 26 goals inspired by PaulGoesDEV’s [Moon Patrol RetroAchievements set](https://retroachievements.org/game/15659). Score-based extra lives now follow 10,000/30,000/50,000, course-completion extra lives are removed, and sector labels are consistent. The violet-interceptor goal is adapted to the remake; the 058 target means displayed 058 or less. See [the full mapping, fairness rules and migration notes](docs/ACHIEVEMENTS.md). Windows 1.2.0 is available in the joint release below, together with the unchanged Android 1.1.1 preview. A VirusTotal scan for 1.2.0 and hosted-list activation are still pending; the earlier scan results above apply only to 1.1.4.
+Windows 1.2.0 replaces the preliminary 15-goal list with 26 goals inspired by PaulGoesDEV’s [Moon Patrol RetroAchievements set](https://retroachievements.org/game/15659). Score-based extra lives now follow 10,000/30,000/50,000, course-completion extra lives are removed, and sector labels are consistent. The violet-interceptor goal is adapted to the remake; the 058 target means displayed 058 or less. See [the full mapping, fairness rules and migration notes](docs/ACHIEVEMENTS.md). Windows and Android 1.2.0 are available in the joint release below, together with the Android 1.2.0 preview. A VirusTotal scan for 1.2.0 and hosted-list activation are still pending; the earlier scan results above apply only to 1.1.4.
+
+## Platform release policy
+
+Windows and Android always use the same release version and shared gameplay source. Publish both packages together for each update; the source audit rejects mismatched version settings. Platform-specific integration remains explicit: RecompLauncher hosted achievement transport is Windows-only; Android uses touch controls and optional private music import. Android 1.2.0 includes the same bonus-life and checkpoint-label fixes as Windows 1.2.0. Physical-device validation remains pending.
 
 ## RecompLauncher / portable play
 
@@ -30,7 +34,7 @@ The earlier standalone **Moon-Patrol-HD-1.1.0-ROM-Import-Setup.exe** remains ava
 
 The source ROM is never modified. Generated assets and the copied archive stay on your computer; do not commit or upload them. The standalone installer uses temporary Node.js/FBNeo audio helpers and removes them after setup. The portable ZIP retains its import helpers for later content rebuilds; they run only during preparation. **Gameplay remains native: no emulator runs inside the game.** Third-party import-tool licenses are supplied verbatim.
 
-The [joint v1.2.0 release](https://github.com/edremix/Moon-Patrol-HD-Remake/releases/tag/v1.2.0) also includes **Moon-Patrol-HD-1.1.1-Android-ROM-Import.apk** (Android 7.0/API 24+, ARMv7/ARM64, OpenGL ES 3). It asks for your own ROM at first launch. Read [Android installation](docs/ANDROID-INSTALLATION.md) and [Android setup and optional music](docs/ANDROID-SETUP.md). The APK contains no ROM or generated original graphics, course tables or soundtrack. Earlier ready-to-play APKs/portable builds remain excluded. Android 1.1.1 is a preview: importer/gameplay/package checks passed locally, but the document picker and Bluetooth controller flow have not been tested on a physical Android device.
+The [joint v1.2.0 release](https://github.com/edremix/Moon-Patrol-HD-Remake/releases/tag/v1.2.0) also includes **Moon-Patrol-HD-1.2.0-Android-ROM-Import.apk** (Android 7.0/API 24+, ARMv7/ARM64, OpenGL ES 3). It asks for your own ROM at first launch. Read [Android installation](docs/ANDROID-INSTALLATION.md) and [Android setup and optional music](docs/ANDROID-SETUP.md). The APK contains no ROM or generated original graphics, course tables or soundtrack. Earlier ready-to-play APKs/portable builds remain excluded. Android 1.2.0 is a preview: importer/gameplay/package checks passed locally, but the document picker and Bluetooth controller flow have not been tested on a physical Android device.
 
 ## What is new in the HD version?
 

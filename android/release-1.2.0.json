@@ -1,0 +1,11 @@
+{
+  "version": "1.2.0",
+  "version_code": 14,
+  "filename": "Moon-Patrol-HD-1.2.0-Android-ROM-Import.apk",
+  "bytes": 52310386,
+  "sha256": "2a0d4112ee8d471b32b8e791d7267a93bbce226b860b97a1f13369a96a39d3d5",
+  "certificate_sha256": "9f9f9228e829c9e03a975a1ebb8e8f0890407fa9d18b050259e610ca4eaebe4b",
+  "gameplay_source_commit": "d8cf35503044403531bbf4db5c74293143b7d366",
+  "note": "Shared Windows 1.2.0 gameplay source, Android version metadata synchronized. APK signature and ROM-free payload checks passed; physical-device validation and hosted Android achievement support remain unavailable."
+}
+
