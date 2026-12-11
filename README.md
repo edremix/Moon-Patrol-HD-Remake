@@ -12,6 +12,10 @@ An unofficial native Godot remake with HD/pixel views, original-data course play
 
 Windows 1.1.4 hardens the offline import tools and verifies packaged dependencies. The exact published ZIP was scanned by VirusTotal (0/66); the starter has 2/67 detections and the audio importer 1/67. See the release notes for exact report links and [Windows security review](docs/WINDOWS-SECURITY.md) for implementation details. These scan observations do not constitute listing approval.
 
+## In development: arcade-inspired achievements (1.2.0)
+
+The next Windows build replaces the preliminary 15-goal list with 26 goals inspired by PaulGoesDEV’s [Moon Patrol RetroAchievements set](https://retroachievements.org/game/15659). Score-based extra lives now follow 10,000/30,000/50,000, course-completion extra lives are removed, and sector labels are consistent. The violet-interceptor goal is adapted to the remake; the 058 target means displayed 058 or less. See [the full mapping, fairness rules and migration notes](docs/ACHIEVEMENTS.md). Published Windows 1.1.4 and Android 1.1.1 remain unchanged. The new build needs its own antivirus review and hosted-list activation before release.
+
 ## RecompLauncher / portable play
 
 Use your own original Irem **mpatrol.zip** with the **Windows-x64.zip** portable build. Easy Setup verifies and imports it locally, then Play starts the native game. The existing setup EXE is for standalone installation. See [launcher support, build and test status](docs/RECOMPLAUNCHER.md). The portable ZIP with its root launcher descriptor is available in the [joint v1.1.4 release](https://github.com/edremix/Moon-Patrol-HD-Remake/releases/tag/v1.1.4).

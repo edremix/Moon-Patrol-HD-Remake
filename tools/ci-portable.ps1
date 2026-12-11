@@ -55,6 +55,6 @@ if(-not $process.WaitForExit(60000)){$process.Kill($true);throw 'Runtime audit t
 $output=$stdout.GetAwaiter().GetResult()+$stderr.GetAwaiter().GetResult()
 Write-Output $output
 if($process.ExitCode -ne 0 -or $output -match 'SCRIPT ERROR|BUNDLED_ASSET .+ = true' -or ([regex]::Matches($output,'BUNDLED_ASSET .+ = false')).Count -ne 7){throw 'Embedded runtime audit failed'}
-$artifact=Join-Path $root 'dist/Moon-Patrol-HD-1.1.4-Windows-x64.zip'
+$artifact=Join-Path $root 'dist/Moon-Patrol-HD-1.2.0-Windows-x64.zip'
 $digest=(Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash.ToLowerInvariant()
-[IO.File]::WriteAllText((Join-Path $root 'dist/SHA256SUMS.txt'),($digest+'  Moon-Patrol-HD-1.1.4-Windows-x64.zip'+"`n"),[Text.UTF8Encoding]::new($false))
+[IO.File]::WriteAllText((Join-Path $root 'dist/SHA256SUMS.txt'),($digest+'  Moon-Patrol-HD-1.2.0-Windows-x64.zip'+"`n"),[Text.UTF8Encoding]::new($false))

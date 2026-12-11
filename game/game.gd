@@ -5,7 +5,7 @@ const WHITE = Color("fff4dc")
 const CYAN = Color("4affee")
 const PINK = Color("f759bd")
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-const VERSION = "1.1.4"
+const VERSION = "1.2.0"
 const AssetSource = preload("res://asset_source.gd")
 var achievements = preload("res://achievement_events.gd").new()
 var assets_ready = false
@@ -742,6 +742,7 @@ func _held(control: String) -> bool:
 
 func _jump() -> void:
 	if state == "playing" and jump_y >= -0.5 and intro_remaining <= 0:
+		achievements.jumped()
 		velocity_y = original_motion.jump_impulse()
 		jump_y = -1
 		jump_world_y = _ground_y(x) - 1
@@ -751,11 +752,14 @@ func _jump() -> void:
 func _fire() -> void:
 	if state != "playing" or intro_remaining > 0:
 		return
+	var shots_before = shots.size()
 	if forward_slot <= 0:
 		forward_slot = 21.0 / OriginalMotion.FPS
 		shots.append({"pos": Vector2(x + 12, _ground_y(x) - 18 + jump_y), "vel": Vector2((4 + 93.0 / 256.0) * OriginalMotion.FPS, 0), "age": 0.0})
 	if shots.filter(func(s): return s.vel.y < 0 and not s.get("dead", false)).size() < 4:
 		shots.append({"pos": Vector2(x - 6, _ground_y(x) - 26 + jump_y), "vel": Vector2(0, -3 * OriginalMotion.FPS), "age": 0.0})
+	if shots.size() > shots_before:
+		achievements.fired()
 	_tone("shot", 1300, 0.06)
 
 func _physics_process(delta: float) -> void:
@@ -812,6 +816,9 @@ func _physics_process(delta: float) -> void:
 				_play_music("game_over")
 	_update_audio()
 	queue_redraw()
+
+func _checkpoint_name(point: int) -> String:
+	return "0" if point <= 0 else LETTERS[clampi(point - 1, 0, 25)]
 
 func _ground_y(screen_x: float) -> float:
 	return CourseData.height(distance + screen_x, course > 0)
@@ -965,7 +972,7 @@ func _kill_enemy(enemy: Dictionary) -> void:
 	if enemy.get("dead", false):
 		return
 	enemy.dead = true
-	achievements.aircraft()
+	achievements.aircraft(int(enemy.type))
 	_burst(_enemy_pos(enemy), CYAN, 14)
 	_add_score(100)
 	var group_id: int = enemy.get("group", -1)
@@ -973,6 +980,7 @@ func _kill_enemy(enemy: Dictionary) -> void:
 		groups[group_id].remaining -= 1
 		if groups[group_id].remaining == 0:
 			var count: int = groups[group_id].total
+			achievements.squadron(count)
 			_add_score({3:500, 4:800, 5:1000}.get(count, 0))
 
 func _hit_ground(ob: Dictionary) -> void:
@@ -982,6 +990,7 @@ func _hit_ground(ob: Dictionary) -> void:
 	_burst(Vector2(ob.x, _ground_y(ob.x) - 8), PINK, 5)
 	if ob.hp <= 0:
 		ob.dead = true
+		achievements.ground_destroyed(String(ob.kind))
 		_add_score(500 if ob.kind == "rocket" else 200 if ob.kind in ["tank", "plant"] else 100)
 		_splash_small(Vector2(ob.x, _ground_y(ob.x) - 7))
 
@@ -1000,6 +1009,7 @@ func _update_game(dt: float) -> void:
 	checkpoint_time += dt
 	banner_timer = maxf(0, banner_timer - dt)
 	var direction = _horizontal_input()
+	achievements.movement(direction, jump_y < -0.5 or velocity_y < 0)
 	var movement: Vector2 = original_motion.advance(dt, direction)
 	x = movement.y
 	var step = movement.x
@@ -1086,6 +1096,7 @@ func _update_game(dt: float) -> void:
 		for bomb in bombs:
 			if not shot.get("dead", false) and not bomb.get("dead", false) and shot.pos.distance_to(bomb.pos) < 7:
 				bomb.dead = true
+				achievements.projectile(bool(bomb.get("dig", false)))
 				shot.dead = true
 				_burst(bomb.pos, WHITE, 6)
 				_add_score(50)
@@ -1112,7 +1123,7 @@ func _update_game(dt: float) -> void:
 	_update_particles(dt)
 	var new_checkpoint = clampi(int((distance + x - 16 - 248) / CourseData.LENGTH), 0, CourseData.COUNT)
 	if new_checkpoint > checkpoint:
-		achievements.checkpoint(course, new_checkpoint)
+		achievements.checkpoint(course, new_checkpoint, checkpoint_time)
 		checkpoint = new_checkpoint
 		saved_checkpoint = checkpoint
 		banner_timer = 2.2
@@ -1122,7 +1133,9 @@ func _update_game(dt: float) -> void:
 			saved_checkpoint = checkpoint
 			var averages = [80,80,100,100,100] if course == 0 else [100,100,120,120,120]
 			var average = averages[mini(4, int((checkpoint - 1) / 5))]
-			_add_score(maxi(0, int((average - checkpoint_time) * 100)))
+			var time_points = maxi(0, int((average - checkpoint_time) * 100))
+			achievements.time_bonus(time_points)
+			_add_score(time_points)
 			checkpoint_time = 0
 		if checkpoint == CourseData.COUNT:
 			_play_music("course_clear", "main_theme")
@@ -1132,13 +1145,12 @@ func _update_game(dt: float) -> void:
 			saved_checkpoint = 0
 			distance = 0
 			_reset_field()
-			lives = mini(5, lives + 1)
 
 
 func _die() -> void:
 	if state != "playing":
 		return
-	achievements.clean = false
+	achievements.died()
 	lives -= 1
 	state = "dying"
 	death_timer = 2.8
@@ -1151,8 +1163,10 @@ func _add_score(points: int) -> void:
 	var old = score
 	score += points
 	achievements.score_changed(old, score)
-	if int(score / 10000) > int(old / 10000):
-		lives = mini(5, lives + 1)
+	for threshold in [10000, 30000, 50000]:
+		if old < threshold and score >= threshold:
+			lives += 1
+			achievements.extra_life()
 	highscore = maxi(highscore, score)
 
 func _save_score() -> void:
@@ -1294,7 +1308,7 @@ func _draw() -> void:
 		_center("PAUSED", 102, CYAN)
 		_center("P / TAP", 128, WHITE)
 	elif banner_timer > 0:
-		_center(("CHAMPION COURSE" if course > 0 else "BEGINNER COURSE") if checkpoint == 0 else "CHECKPOINT " + LETTERS[mini(checkpoint - 1, 25)], 112, CYAN)
+		_center(("CHAMPION COURSE" if course > 0 else "BEGINNER COURSE") if checkpoint == 0 else "CHECKPOINT " + _checkpoint_name(checkpoint), 112, CYAN)
 	_draw_controls()
 	if state != "title":
 		draw_rect(Rect2(8, 241, 240 * maxf(0, rewind_history.size() - 1) / 900.0, 2), CYAN)
@@ -1369,7 +1383,7 @@ func _draw_hud() -> void:
 	_text("%06d" % highscore, Vector2(112, 15))
 	_text("SAV", Vector2(200, 7), CYAN)
 	_text("II", Vector2(232, 7))
-	_text("%s-%s" % ["EX" if course > 0 else "BG", LETTERS[checkpoint]], Vector2(8, 31), CYAN)
+	_text("%s-%s" % ["EX" if course > 0 else "BG", _checkpoint_name(checkpoint)], Vector2(8, 31), CYAN)
 	_text("TIME %03d" % int(checkpoint_time), Vector2(128, 31))
 	_text(["A-E", "F-J", "K-O", "P-T", "U-Z"][CourseData.stage(checkpoint)], Vector2(208, 31), PINK)
 	draw_line(Vector2(8, 47), Vector2(248, 47), Color("625068"))
@@ -1554,10 +1568,10 @@ func _achievement_test() -> void:
 	test_invulnerable = true
 	_start_game()
 	_add_score(25000)
-	_kill_enemy({"x":170.0,"y":60.0,"type":0,"phase":0.0})
+	_kill_enemy({"x":170.0,"y":60.0,"type":1,"phase":0.0})
 	distance = CourseData.LENGTH * 5 + 512
 	_update_game(0.01)
-	var passed = achievements.emitted.has("normal_f") and achievements.emitted.has("score_25000") and achievements.emitted.has("first_aircraft")
+	var passed = achievements.emitted.has("arcade_score_20000") and achievements.emitted.has("arcade_interceptor")
 	save_root = AssetSource.user_path("achievement-test-states")
 	var saved = _save_state(1)
 	var loaded = _load_state(1)

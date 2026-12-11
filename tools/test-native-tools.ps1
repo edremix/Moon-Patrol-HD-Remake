@@ -21,7 +21,7 @@ foreach($entry in $inventory.files){
 }
 foreach($name in @('Moon-Patrol.exe','ImportTools/RenderAudio.exe')) {
  $identity=[Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $PackageFolder $name))
- if($identity.CompanyName -ne 'edremix' -or $identity.ProductName -ne 'Moon Patrol HD Remake' -or $identity.FileVersion -ne '1.1.4.0' -or -not $identity.FileDescription){throw ('Missing native identity: '+$name)}
+ if($identity.CompanyName -ne 'edremix' -or $identity.ProductName -ne 'Moon Patrol HD Remake' -or $identity.FileVersion -ne '1.2.0.0' -or -not $identity.FileDescription){throw ('Missing native identity: '+$name)}
 }
 $helper=Join-Path $probe 'RenderAudio.exe'
 & (Join-Path $PSScriptRoot 'compile-managed.ps1') -Output $helper -Sources @((Join-Path $root 'installer/Import/RenderAudio.cs'))

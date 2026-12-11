@@ -1,5 +1,13 @@
 # Changes
 
+## 1.2.0 — arcade-inspired achievements (development)
+
+- Replace the preliminary achievement template with 26 arcade-inspired native event goals, credited to PaulGoesDEV’s RetroAchievements design; new IDs 101–126 avoid reusing retired 1–15.
+- Add separate Champion loop completions, strict fresh-run deathless/fleet rules, group/target/projectile events and section-specific jump/fire/throttle checks. The non-diving violet interceptor and displayed 058-or-less target are documented adaptations.
+- Match score-based extra lives to 10,000/30,000/50,000 and remove course-completion extra lives; standardize 0/A–Z sector labels.
+- Keep achievement evidence outside save/rewind snapshots; preserve session Casual and the frame across new runs. Add 26-goal positive/negative tests and native gameplay/motion regressions. Hosted activation and new-binary antivirus verification remain pending.
+
+
 ## 1.1.4 — Windows package hardening
 
 - Restrict offline audio rendering to the bundled checksum-pinned FBNeo core and fixed native entry points; remove unused diagnostic modes.

@@ -17,11 +17,11 @@ server.listen('\\\\.\\pipe\\'+session,()=>{
  child.on('exit',code=>{
   assert.equal(code,0,output);assert(output.includes('GAME ACHIEVEMENTS PASS'),output);
   assert(!/SCRIPT ERROR|GAME ACHIEVEMENTS FAIL/.test(output),output);
-  assert.equal(messages[0].t,'hello');assert.equal(messages[0].version,'1.1.4');
+  assert.equal(messages[0].t,'hello');assert.equal(messages[0].version,'1.2.0');
   assert(messages.some(m=>m.t==='list_ok'));
   const firstEvent=messages.findIndex(m=>m.t==='event'),casual=messages.findIndex(m=>m.t==='casual');
   assert(casual>0&&casual<firstEvent,'Test launch must be Casual before awards');
-  for(const name of ['score_10000','score_25000','first_aircraft','normal_f'])assert(messages.some(m=>m.t==='event'&&m.name===name),name);
+  for(const name of ['arcade_score_20000','arcade_interceptor'])assert(messages.some(m=>m.t==='event'&&m.name===name),name);
   assert(messages.some(m=>m.t==='save_loaded'));
   assert.equal(messages.filter(m=>m.t==='lboard').length,1);
   const frames=messages.filter(m=>m.frame!==undefined).map(m=>m.frame);assert(frames.every((f,i)=>i===0||f>=frames[i-1]));
