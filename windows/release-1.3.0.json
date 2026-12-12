@@ -1,0 +1,23 @@
+{
+  "version": "1.3.0",
+  "application_code_license": "GPL-3.0-only",
+  "android_version_code": 15,
+  "android_certificate_sha256": "9f9f9228e829c9e03a975a1ebb8e8f0890407fa9d18b050259e610ca4eaebe4b",
+  "rom_free": true,
+  "android_device_cloud_roundtrip_tested": false,
+  "windows_headless_exit": "intermittent 0xC0000005 after passing gameplay assertions; unresolved",
+  "virustotal_scan_130": "not performed",
+  "assets": [
+    {
+      "filename": "Moon-Patrol-HD-1.3.0-Windows-x64.zip",
+      "bytes": 91290006,
+      "sha256": "740ff0e42679a9c43c48907e4a4205fa1046ecad0f55a502c24644711b6e9beb"
+    },
+    {
+      "filename": "Moon-Patrol-HD-1.3.0-Android-ROM-Import.apk",
+      "bytes": 52351876,
+      "sha256": "d9ba62481f4430e58e93490ffddeaeb233efa1066f5328bf25364ec5a0d98497"
+    }
+  ]
+}
+

@@ -9,63 +9,177 @@
       "role": "game",
       "label": "Your original Irem Moon Patrol ROM set (mpatrol.zip)",
       "help": "The original Irem set is required. Preparation checks every ROM entry's name, size and SHA-1; matching repacked ZIPs are accepted.",
-      "formats": [{ "type": "file", "extensions": ["zip"] }]
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "zip"
+          ]
+        }
+      ],
+      "dumps": [
+        {
+          "size": 24120,
+          "crc32": "b4338806",
+          "name": "Irem original set - verified archive variant"
+        }
+      ]
     }
   ],
-  "start": { "program": ["Moon-Patrol.exe"] },
+  "start": {
+    "program": [
+      "Moon-Patrol.exe"
+    ]
+  },
   "prepare": {
-    "program": ["Moon-Patrol.exe"],
-    "args": ["--prepare", "--game={input:game}"],
+    "program": [
+      "Moon-Patrol.exe"
+    ],
+    "args": [
+      "--prepare",
+      "--game={input:game}"
+    ],
     "label": "Import graphics, courses and original music from your ROM",
-    "done": ["{data}/prepare.done.json", "{data}/GameData/asset-index.json"],
+    "done": [
+      "{data}/prepare.done.json",
+      "{data}/GameData/asset-index.json"
+    ],
     "keeps_copy": true
   },
   "config": [
     {
-      "id": "main", "format": "ini",
-      "file": [{ "path": "{data}/score.cfg" }],
-      "new": { "game/highscore": "10000", "settings/hd": "true", "settings/muted": "false" }
+      "id": "main",
+      "format": "ini",
+      "file": [
+        {
+          "path": "{data}/settings/score.cfg"
+        }
+      ],
+      "new": {
+        "game/highscore": "10000",
+        "settings/hd": "true",
+        "settings/muted": "false"
+      }
     }
   ],
   "settings": [
     {
-      "id": "graphics", "label": "Graphics", "group": "Picture",
+      "id": "graphics",
+      "label": "Graphics",
+      "group": "Picture",
       "help": "Choose the new HD artwork or the graphics imported from your ROM.",
       "choices": [
-        { "label": "HD", "set": { "settings/hd": "true" } },
-        { "label": "Original pixels", "set": { "settings/hd": "false" } }
+        {
+          "label": "HD",
+          "set": {
+            "settings/hd": "true"
+          }
+        },
+        {
+          "label": "Original pixels",
+          "set": {
+            "settings/hd": "false"
+          }
+        }
       ],
-      "defaults": { "settings/hd": "true" }
+      "defaults": {
+        "settings/hd": "true"
+      }
     },
     {
-      "id": "window", "label": "Window mode", "in": "args", "group": "Picture",
+      "id": "window",
+      "label": "Window mode",
+      "in": "args",
+      "group": "Picture",
       "help": "Automatic starts fullscreen in Big Picture; fullscreen preserves proportions.",
       "choices": [
-        { "label": "Automatic", "args": ["--window-mode=auto"] },
-        { "label": "Windowed", "args": ["--window-mode=windowed"] },
-        { "label": "Fullscreen", "args": ["--window-mode=fullscreen"] }
+        {
+          "label": "Automatic",
+          "args": [
+            "--window-mode=auto"
+          ]
+        },
+        {
+          "label": "Windowed",
+          "args": [
+            "--window-mode=windowed"
+          ]
+        },
+        {
+          "label": "Fullscreen",
+          "args": [
+            "--window-mode=fullscreen"
+          ]
+        }
       ]
     },
     {
-      "id": "audio", "label": "Sound", "group": "Audio",
+      "id": "audio",
+      "label": "Sound",
+      "group": "Audio",
       "choices": [
-        { "label": "On", "set": { "settings/muted": "false" } },
-        { "label": "Muted", "set": { "settings/muted": "true" } }
+        {
+          "label": "On",
+          "set": {
+            "settings/muted": "false"
+          }
+        },
+        {
+          "label": "Muted",
+          "set": {
+            "settings/muted": "true"
+          }
+        }
       ],
-      "defaults": { "settings/muted": "false" }
+      "defaults": {
+        "settings/muted": "false"
+      }
     }
   ],
-  "saves": ["{data}/states", "{data}/score.cfg"],
+  "saves": [
+    "{data}/states",
+    "{data}/settings"
+  ],
   "folders": {
-    "game": [{ "path": "{data}" }],
-    "saves": [{ "path": "{data}/states" }],
-    "logs": [{ "path": "{data}/logs" }]
+    "game": [
+      {
+        "path": "{data}"
+      }
+    ],
+    "saves": [
+      {
+        "path": "{data}/states"
+      }
+    ],
+    "logs": [
+      {
+        "path": "{data}/logs"
+      }
+    ]
   },
-  "actions": [{ "id": "saves", "label": "Open Save States", "open": "saves" }],
+  "actions": [
+    {
+      "id": "saves",
+      "label": "Open Save States",
+      "open": "saves"
+    }
+  ],
   "exit_codes": {
     "2": "Choose your own matching original Irem mpatrol.zip and run Set Up again.",
     "3": "Preparation or startup failed. Read the log, check free space, and close other setup runs."
   },
-  "system": { "windows": { "version": "10", "graphics": { "opengl": "3.3" } } },
-  "looks": { "graphics": "opengl", "lines": 240 }
+  "system": {
+    "windows": {
+      "version": "10",
+      "graphics": {
+        "opengl": "3.3"
+      }
+    }
+  },
+  "looks": {
+    "graphics": "opengl",
+    "lines": 240
+  },
+  "android_saves_shared": true
 }
+

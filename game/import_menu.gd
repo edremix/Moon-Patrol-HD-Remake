@@ -75,6 +75,11 @@ func _ready() -> void:
 	picker.file_selected.connect(_selected)
 	add_child(picker)
 	rom_button.grab_focus()
+	var quit_button = Button.new()
+	quit_button.text = "QUIT GAME"
+	quit_button.custom_minimum_size.y = 48
+	quit_button.pressed.connect(func(): get_tree().quit())
+	box.add_child(quit_button)
 
 func _show_notices() -> void:
 	var window = Window.new()
@@ -86,7 +91,7 @@ func _show_notices() -> void:
 	text.editable = false
 	text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	text.offset_bottom = -80
-	for filename in ["Godot-LICENSE.txt", "Godot-Third-Party.txt", "Rajdhani-OFL.txt"]:
+	for filename in ["Project-NOTICE.txt", "Project-GPL3.txt", "Godot-LICENSE.txt", "Godot-Third-Party.txt", "Rajdhani-OFL.txt", "RecompLauncher-GPL3.txt"]:
 		text.text += filename + "\n\n" + FileAccess.get_file_as_string("res://legal/" + filename) + "\n\n"
 	window.add_child(text)
 	var close = Button.new()
@@ -175,3 +180,4 @@ func _finish(response: Dictionary) -> void:
 	music_button.disabled = false
 	back_button.disabled = not has_data
 	(back_button if has_data else rom_button).grab_focus()
+

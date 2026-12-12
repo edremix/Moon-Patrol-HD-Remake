@@ -2,6 +2,10 @@
 
 Moon Patrol HD Remake Arcade PC-Port by edremix
 
+## 1.3.0 update
+
+The current integration adds verified-copy metadata, controller Quit, controller-family prompts, remappable keys/buttons/axes, and Android private-save/cloud mapping. See [controls and cloud integration](CONTROLS-AND-CLOUD.md) for precise behavior, migration, provenance and test limits. Windows and Android 1.3.0 ship together; earlier downloads remain unchanged. The historical build details below describe the initial portable integration.
+
 ## Play
 
 Use the **Moon-Patrol-HD-1.1.3-Windows-x64.zip** portable build, not the older setup EXE. The ZIP puts **Moon-Patrol.exe** and **recomplauncher.json** at its root. In RecompLauncher, add/install that build, choose your own original Irem **mpatrol.zip** in Easy Setup, wait for the local import, then press Play. No ROM or generated original graphics, course tables or audio is shipped. The importer accepts matching repacked ZIPs and verifies all 16 entries against the existing ROM manifest.
@@ -57,12 +61,13 @@ Validate **recomplauncher.json** with the official schema from the RecompLaunche
 
 This integration targets the shipped **Windows x64 desktop build**. No native Linux or macOS build is shipped, and Linux, Proton, Steam Deck, macOS and Flatpak execution have not been tested. There are no Linux manifest paths to trace: a future native port must add its program and verify all writes remain in **{data}** with APPIMAGE unset. Windows-through-Proton support is unverified; the Win32/.NET entry point and offline audio helper must be tested there before claiming it.
 
-No ZIP-level **dumps** size/CRC is declared: an arbitrary user's repacked archive is not a canonical No-Intro/Redump image, and no verified aggregate size/CRC is documented by this project. The existing per-entry hashes are authoritative for import, but do not claim the launcher's Verified Copies badge. No mod loader/folder or fake Mods action is advertised.
+The 1.3.0 descriptor declares one locally content-verified ZIP variant in **dumps** (24120 bytes, CRC32 b4338806). This earns exact-copy verification for that variant; repacked sets still pass preparation when every expected ROM matches. No mod loader/folder or fake Mods action is advertised.
 
-Remaining standards: a clean controller Quit action and controller-specific button glyphs (small); user-remappable controller bindings/SDL-oriented input improvements in Godot (medium); native Linux/macOS portable releases and their path/runtime checks (medium); Recomp Achievements hosted list activation and real-launcher validation (medium); Android private-save door and cross-platform backup mapping (medium). The existing Android data layout is unchanged.
+Implemented for 1.3.0: confirmed controller Quit, family-specific text prompts, remappable gameplay keys/buttons/axes and adjustable deadzone. Desktop input uses Godot 4.5.1's SDL3 backend. The official private Android save door exposes only states/settings and uses the same two ordered backup roots as PC. Remaining: physical-controller/device/cloud roundtrip coverage, native Linux/macOS builds and path checks, hosted achievement activation and real-launcher validation. Settings now live under settings; see the migration note linked above.
 
 The web catalog could not be retrieved during integration, so the README badge links to the RecompLauncher homepage rather than guessing a listing ID. Claim or submit the project at **https://recomplauncher.com/dev** and set the verified game-page link when its catalog ID is known. End-to-end use inside RecompLauncher itself still needs its Developer tools test; schema validation and direct invocation do not replace that check.
 
 ## Recomp Achievements
 
 Windows 1.1.3 adds a game-specific events client and a 15-achievement template. Hosted list activation and real-launcher validation remain separate steps. See [ACHIEVEMENTS.md](ACHIEVEMENTS.md). Android achievements are not included.
+

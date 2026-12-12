@@ -1,0 +1,15 @@
+Moon Patrol HD Remake Arcade PC-Port by edremix
+Copyright (C) 2026 edremix and the respective contributors.
+
+Own application code: GNU GPL version 3 only. You may redistribute and modify
+the application code under that license. There is NO WARRANTY, including
+merchantability or fitness for a particular purpose. See Project-GPL3.txt.
+
+Corresponding source and build instructions:
+https://github.com/edremix/Moon-Patrol-HD-Remake
+Use the source revision named in the release notes.
+
+Original ROMs, game material and trademarks are not supplied or licensed.
+Artwork and third-party components retain their existing rights and notices.
+See LICENSE-SCOPE.md and THIRD-PARTY-NOTICES.md in the source repository.
+

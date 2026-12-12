@@ -1,6 +1,7 @@
 param([Parameter(Mandatory=$true)][string]$Work)
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
+$root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $Work=[IO.Path]::GetFullPath($Work)
 New-Item -ItemType Directory -Force $Work | Out-Null
 function Download-Checked([string]$Url,[string]$Name,[string]$Sha256){
@@ -42,6 +43,8 @@ New-Item -ItemType Directory -Force $env:APPDATA | Out-Null
 if($LASTEXITCODE -ne 0){throw 'Achievement validation failed'}
 & (Join-Path $PSScriptRoot 'build-portable.ps1') -Godot (Join-Path $Work 'godot/Godot_v4.5.1-stable_win64_console.exe') -WindowsTemplate (Join-Path $Work 'windows-template.exe') -NodeExe (Join-Path $Work 'node.exe') -FbneoDll (Join-Path $Work 'fbneo_libretro.dll')
 if($LASTEXITCODE -ne 0){throw 'Portable build failed'}
+& (Join-Path $Work 'godot/Godot_v4.5.1-stable_win64_console.exe') --headless --path (Join-Path $root 'game') --script (Join-Path $root 'tests/controller_test.gd')
+if($LASTEXITCODE -ne 0){throw 'Controller validation failed'}
 $root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $stage=[IO.File]::ReadAllText((Join-Path $root 'build/latest-portable-stage.txt'))
 & (Join-Path $PSScriptRoot 'test-native-tools.ps1') -PackageFolder $stage
@@ -55,6 +58,7 @@ if(-not $process.WaitForExit(60000)){$process.Kill($true);throw 'Runtime audit t
 $output=$stdout.GetAwaiter().GetResult()+$stderr.GetAwaiter().GetResult()
 Write-Output $output
 if($process.ExitCode -ne 0 -or $output -match 'SCRIPT ERROR|BUNDLED_ASSET .+ = true' -or ([regex]::Matches($output,'BUNDLED_ASSET .+ = false')).Count -ne 7){throw 'Embedded runtime audit failed'}
-$artifact=Join-Path $root 'dist/Moon-Patrol-HD-1.2.0-Windows-x64.zip'
+$artifact=Join-Path $root 'dist/Moon-Patrol-HD-1.3.0-Windows-x64.zip'
 $digest=(Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash.ToLowerInvariant()
-[IO.File]::WriteAllText((Join-Path $root 'dist/SHA256SUMS.txt'),($digest+'  Moon-Patrol-HD-1.2.0-Windows-x64.zip'+"`n"),[Text.UTF8Encoding]::new($false))
+[IO.File]::WriteAllText((Join-Path $root 'dist/SHA256SUMS.txt'),($digest+'  Moon-Patrol-HD-1.3.0-Windows-x64.zip'+"`n"),[Text.UTF8Encoding]::new($false))
+

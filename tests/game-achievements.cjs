@@ -17,7 +17,7 @@ server.listen('\\\\.\\pipe\\'+session,()=>{
  child.on('exit',code=>{
   assert.equal(code,0,output);assert(output.includes('GAME ACHIEVEMENTS PASS'),output);
   assert(!/SCRIPT ERROR|GAME ACHIEVEMENTS FAIL/.test(output),output);
-  assert.equal(messages[0].t,'hello');assert.equal(messages[0].version,'1.2.0');
+  assert.equal(messages[0].t,'hello');assert.equal(messages[0].version,'1.3.0');
   assert(messages.some(m=>m.t==='list_ok'));
   const firstEvent=messages.findIndex(m=>m.t==='event'),casual=messages.findIndex(m=>m.t==='casual');
   assert(casual>0&&casual<firstEvent,'Test launch must be Casual before awards');
@@ -28,3 +28,4 @@ server.listen('\\\\.\\pipe\\'+session,()=>{
   clearTimeout(timeout);server.close();console.log('PASS: exported starter → native gameplay → named pipe, Casual before events, state load, monotonic frames and one score.');
  });
 });
+

@@ -19,9 +19,12 @@ for(let i=0;i<count;i++){
 }
 const xml=entries.get('AndroidManifest.xml'),dex=entries.get('classes2.dex');
 if(!xml||!dex||!entries.has('assets/rom-manifest.txt'))throw Error('Missing document bridge or ROM metadata');
-for(const name of ['Godot-LICENSE.txt','Godot-Third-Party.txt','Rajdhani-OFL.txt'])if(!entries.has('assets/legal/'+name))throw Error('Missing bundled notice: '+name);
+for(const name of ['Project-NOTICE.txt','Project-GPL3.txt','Godot-LICENSE.txt','Godot-Third-Party.txt','Rajdhani-OFL.txt'])if(!entries.has('assets/legal/'+name))throw Error('Missing bundled notice: '+name);
 if(!xml.includes(Buffer.from('com.godot.game.ImportAp','utf16le'))&&!xml.includes(Buffer.from('com.godot.game.ImportAp')))throw Error('SAF Activity not registered');
 for(const permission of ['android.permission.INTERNET','android.permission.MANAGE_EXTERNAL_STORAGE','android.permission.READ_EXTERNAL_STORAGE','android.permission.WRITE_EXTERNAL_STORAGE'])if(xml.includes(Buffer.from(permission))||xml.includes(Buffer.from(permission,'utf16le')))throw Error('Unexpected permission: '+permission);
 for(const value of ['Lcom/godot/game/ImportAp;','openDocument','getResult','android.intent.action.OPEN_DOCUMENT'])if(!dex.includes(Buffer.from(value)))throw Error('Missing SAF bridge symbol: '+value);
+for(const value of ['com.recomplauncher.savedoor.RecompSaveDoor','de.edremix.moonpatrolnative.recompsaves','recomplauncher.saves','{files}/states;{files}/settings','com.recomplauncher.app'])if(!xml.includes(Buffer.from(value))&&!xml.includes(Buffer.from(value,'utf16le')))throw Error('Missing save-door manifest registration: '+value);
+for(const value of ['Lcom/recomplauncher/savedoor/RecompSaveDoor;','d8da33070e8d7a714ec7fc5af25bec00656410276c8b9b9d7d13e7996cace3c5'])if(!dex.includes(Buffer.from(value)))throw Error('Missing official save-door identity check');
 console.log('ANDROID APK AUDIT PASS: '+count+' entries; no ROMs or generated original graphics/course/audio; SAF bridge present; no Internet or broad storage permissions.');
 console.log('SHA256 '+crypto.createHash('sha256').update(raw).digest('hex'));
+
