@@ -2,6 +2,8 @@ extends RefCounted
 ## Original assets can be bundled or created by the Windows ROM importer.
 static func user_path(name: String) -> String:
 	var directory = OS.get_environment("RECOMPLAUNCHER_DATA")
+	if name == "score.cfg":
+		name = "settings/score.cfg"
 	return directory.path_join(name) if not directory.is_empty() else "user://" + name
 
 static func external_root() -> String:
@@ -44,3 +46,4 @@ static func ready() -> bool:
 		if not FileAccess.file_exists(path(filename)) and not ResourceLoader.exists(path(filename)):
 			return false
 	return true
+

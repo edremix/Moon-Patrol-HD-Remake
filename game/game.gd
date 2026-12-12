@@ -5,12 +5,16 @@ const WHITE = Color("fff4dc")
 const CYAN = Color("4affee")
 const PINK = Color("f759bd")
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-const VERSION = "1.2.0"
+const VERSION = "1.3.0"
 const AssetSource = preload("res://asset_source.gd")
 var achievements = preload("res://achievement_events.gd").new()
 var assets_ready = false
 var import_open = false
 var import_shortcut: Button
+var controls = preload("res://control_bindings.gd").new()
+var controls_open = false
+var quit_dialog: ConfirmationDialog
+var input_focused = true
 const CourseData = preload("res://course_data.gd")
 const OriginalMotion = preload("res://original_motion.gd")
 var atlas: Texture2D = AssetSource.texture("sprites.png")
@@ -134,7 +138,7 @@ func _record_rewind() -> void:
 		rewind_history.pop_front()
 
 func _rewind_held() -> bool:
-	return not save_menu and (rewind_key_down or (active_pad >= 0 and pad_buttons.get(JOY_BUTTON_Y, false)) or (mobile_layout and _touch_control("rewind")))
+	return not save_menu and (rewind_key_down or controls.held("rewind") or (active_pad >= 0 and pad_buttons.get(JOY_BUTTON_Y, false)) or (mobile_layout and _touch_control("rewind")))
 
 func _end_rewind() -> void:
 	rewinding = false
@@ -262,17 +266,48 @@ func _load_state(slot: int = selected_slot) -> bool:
 	_message("SLOT %d LOADED" % slot)
 	return true
 
+func _open_controls() -> void:
+	if controls_open:
+		return
+	controls_open = true
+	controls.clear_held()
+	pad_buttons.clear()
+	pad_axis = 0
+	pad_trigger = 0
+	var panel = preload("res://controls_menu.gd").new()
+	panel.bindings = controls
+	panel.device = active_pad
+	panel.closed.connect(func(): controls_open = false; pad_buttons.clear(); rewind_key_down = false)
+	add_child(panel)
+	get_viewport().set_input_as_handled()
+
+func _confirm_quit() -> void:
+	if quit_dialog == null:
+		quit_dialog = ConfirmationDialog.new()
+		quit_dialog.title = "Quit Moon Patrol HD"
+		quit_dialog.dialog_text = "Return to the launcher? Save your current run in a slot first if you want to resume it."
+		quit_dialog.ok_button_text = "QUIT GAME"
+		quit_dialog.cancel_button_text = "BACK"
+		quit_dialog.confirmed.connect(_shutdown)
+		add_child(quit_dialog)
+	controls.clear_held()
+	quit_dialog.popup_centered(Vector2i(640, 200))
+	quit_dialog.get_cancel_button().grab_focus()
+	get_viewport().set_input_as_handled()
+
 func _menu_action() -> void:
 	match menu_row:
 		0: selected_slot = selected_slot % 3 + 1
 		1: _save_state()
 		2: _load_state()
 		3: _pause()
+		4: _open_controls()
+		5: _confirm_quit()
 
 func _menu_pad(button: int) -> void:
 	match button:
-		JOY_BUTTON_DPAD_UP: menu_row = posmod(menu_row - 1, 4)
-		JOY_BUTTON_DPAD_DOWN: menu_row = (menu_row + 1) % 4
+		JOY_BUTTON_DPAD_UP: menu_row = posmod(menu_row - 1, 6)
+		JOY_BUTTON_DPAD_DOWN: menu_row = (menu_row + 1) % 6
 		JOY_BUTTON_DPAD_LEFT: selected_slot = posmod(selected_slot - 2, 3) + 1
 		JOY_BUTTON_DPAD_RIGHT: selected_slot = selected_slot % 3 + 1
 		JOY_BUTTON_A: _menu_action()
@@ -282,21 +317,25 @@ func _menu_pad(button: int) -> void:
 	queue_redraw()
 
 func _draw_save_menu() -> void:
-	draw_rect(Rect2(12, 52, 232, 174), Color(0.02, 0.04, 0.1, 0.97))
+	draw_rect(Rect2(12, 42, 232, 193), Color(0.02, 0.04, 0.1, 0.97))
 	_center("SAVE STATES", 55, CYAN)
-	var rows = ["< SLOT %d >" % selected_slot, "SAVE       X / F5", "LOAD       Y / F9", "BACK       B / ESC"]
-	for row in 4:
-		draw_style_box(_button_style(menu_row == row), Rect2(20, 73 + row * 25, 216, 23))
-		_center(rows[row], 79 + row * 25, CYAN if menu_row == row else WHITE)
+	var rows = ["< SLOT %d >" % selected_slot, "SAVE  " + controls.button_name(JOY_BUTTON_X, active_pad), "LOAD  " + controls.button_name(JOY_BUTTON_Y, active_pad), "BACK", "CONTROLS", "QUIT GAME"]
+	for row in 6:
+		draw_style_box(_button_style(menu_row == row), Rect2(20, 73 + row * 20, 216, 18))
+		_center(rows[row], 77 + row * 20, CYAN if menu_row == row else WHITE)
 	var payload = _read_slot(selected_slot)
-	_center("EMPTY SLOT" if payload.is_empty() else "%06d POINTS  %d LIVES" % [payload.snapshot.score, payload.snapshot.lives], 179, WHITE)
-	_center("PAD CONNECTED" if active_pad >= 0 else "NO GAMEPAD", 195, CYAN)
-	_center("ANDROID: PAIR IN BT SETTINGS" if OS.get_name() == "Android" else "F5 SAVE F9 LOAD / LS MENU", 209, WHITE)
+	_center("EMPTY SLOT" if payload.is_empty() else "%06d POINTS  %d LIVES" % [payload.snapshot.score, payload.snapshot.lives], 199, WHITE)
+	_center(controls.button_name(JOY_BUTTON_A, active_pad) + " SELECT / " + controls.button_name(JOY_BUTTON_B, active_pad) + " BACK" if active_pad >= 0 else "ENTER SELECT / ESC BACK", 218, CYAN)
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		input_focused = true
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		input_focused = false
 	if import_open or not assets_ready:
 		return
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		controls.clear_held()
 		rewind_key_down = false
 		pad_buttons.clear()
 		pad_axis = 0
@@ -310,6 +349,7 @@ func _notification(what: int) -> void:
 		_pause()
 
 func _ready() -> void:
+	controls.load_settings()
 	for argument in OS.get_cmdline_user_args():
 		if argument.contains("test") or argument.contains("preview") or argument.begins_with("--section") or argument.begins_with("--distance"):
 			achievements.casual("debug")
@@ -437,11 +477,14 @@ func _course_test() -> void:
 	test_invulnerable = false
 
 func _shutdown() -> void:
-	music.stop()
-	music.stream = null
-	audio.stop()
+	_save_score()
+	if music != null:
+		music.stop()
+		music.stream = null
+	if audio != null:
+		audio.stop()
+		audio.stream = null
 	synth = null
-	audio.stream = null
 	# Let the audio thread release stopped playbacks before the process exits.
 	get_tree().create_timer(0.25).timeout.connect(get_tree().quit)
 
@@ -462,6 +505,23 @@ func _open_import() -> void:
 	add_child(menu)
 
 func _input(event: InputEvent) -> void:
+	if not input_focused:
+		return
+	if controls_open or (quit_dialog != null and quit_dialog.visible):
+		return
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		if (event is InputEventJoypadButton and event.pressed) or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.3):
+			_select_pad(event.device)
+		if event.device != active_pad:
+			return
+	# Standard navigation is always available, even after gameplay rebinding.
+	if save_menu and (event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion):
+		_input_mapped(event)
+		return
+	for mapped in controls.translate(event):
+		_input_mapped(mapped)
+
+func _input_mapped(event: InputEvent) -> void:
 	if import_open:
 		return
 	if not assets_ready:
@@ -480,8 +540,8 @@ func _input(event: InputEvent) -> void:
 			match event.keycode:
 				KEY_LEFT: selected_slot = posmod(selected_slot - 2, 3) + 1
 				KEY_RIGHT: selected_slot = selected_slot % 3 + 1
-				KEY_UP: menu_row = posmod(menu_row - 1, 4)
-				KEY_DOWN: menu_row = (menu_row + 1) % 4
+				KEY_UP: menu_row = posmod(menu_row - 1, 6)
+				KEY_DOWN: menu_row = (menu_row + 1) % 6
 				KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: _menu_action()
 				KEY_ESCAPE, KEY_P: _pause()
 			queue_redraw()
@@ -500,7 +560,7 @@ func _input(event: InputEvent) -> void:
 					if event.axis == JOY_AXIS_LEFT_X:
 						selected_slot = posmod(selected_slot - 1 + (1 if event.axis_value > 0 else -1), 3) + 1
 					else:
-						menu_row = posmod(menu_row + (1 if event.axis_value > 0 else -1), 4)
+						menu_row = posmod(menu_row + (1 if event.axis_value > 0 else -1), 6)
 			elif event.axis == JOY_AXIS_LEFT_X:
 				pad_axis = event.axis_value
 			elif event.axis == JOY_AXIS_TRIGGER_RIGHT:
@@ -547,12 +607,14 @@ func _input(event: InputEvent) -> void:
 
 func _select_pad(device: int) -> void:
 	if active_pad != device:
+		controls.clear_held()
 		pad_buttons.clear()
 		pad_axis = 0
 		pad_trigger = 0
 		active_pad = device
 
 func _on_pad_connection(device: int, connected: bool) -> void:
+	controls.clear_held()
 	_message("GAMEPAD CONNECTED" if connected else "GAMEPAD DISCONNECTED")
 	if connected and active_pad < 0:
 		_select_pad(device)
@@ -594,9 +656,11 @@ func _pad_pressed(button: int) -> void:
 func _horizontal_input() -> float:
 	if _held("left") or _held("right"):
 		return float(_held("right")) - float(_held("left"))
-	if absf(pad_axis) <= 0.18:
+	if controls.overrides.has("left/pad") or controls.overrides.has("right/pad"):
 		return 0.0
-	return signf(pad_axis) * (absf(pad_axis) - 0.18) / 0.82
+	if absf(pad_axis) <= controls.deadzone:
+		return 0.0
+	return signf(pad_axis) * (absf(pad_axis) - controls.deadzone) / (1.0 - controls.deadzone)
 
 func _rumble(strength: float, duration: float) -> void:
 	if active_pad in Input.get_connected_joypads():
@@ -628,8 +692,8 @@ func _on_music_finished() -> void:
 
 func _touch_pressed(pos: Vector2) -> void:
 	if save_menu:
-		for row in 4:
-			if Rect2(20, 73 + row * 25, 216, 23).has_point(pos):
+		for row in 6:
+			if Rect2(20, 73 + row * 20, 216, 18).has_point(pos):
 				menu_row = row
 				if row == 0:
 					selected_slot = posmod(selected_slot - 1 + (-1 if pos.x < 128 else 1), 3) + 1
@@ -652,6 +716,7 @@ func _touch_pressed(pos: Vector2) -> void:
 		_jump()
 
 func _pause() -> void:
+	controls.clear_held()
 	menu_axis_latched = false
 	pad_axis = 0
 	pad_trigger = 0
@@ -725,18 +790,20 @@ func _reset_field() -> void:
 		route_cursor += 1
 
 func _held(control: String) -> bool:
-	if control == "left" and (Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A)):
+	if controls.held(control):
 		return true
-	if control == "right" and (Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D)):
+	if control == "left" and not controls.overrides.has("left/key") and (Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A)):
 		return true
-	if control == "fire" and (Input.is_physical_key_pressed(KEY_X) or Input.is_physical_key_pressed(KEY_CTRL)):
+	if control == "right" and not controls.overrides.has("right/key") and (Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D)):
+		return true
+	if control == "fire" and not controls.overrides.has("fire/key") and (Input.is_physical_key_pressed(KEY_X) or Input.is_physical_key_pressed(KEY_CTRL)):
 		return true
 	if active_pad >= 0:
-		if control == "left" and pad_buttons.get(JOY_BUTTON_DPAD_LEFT, false):
+		if control == "left" and not controls.overrides.has("left/pad") and pad_buttons.get(JOY_BUTTON_DPAD_LEFT, false):
 			return true
-		if control == "right" and pad_buttons.get(JOY_BUTTON_DPAD_RIGHT, false):
+		if control == "right" and not controls.overrides.has("right/pad") and pad_buttons.get(JOY_BUTTON_DPAD_RIGHT, false):
 			return true
-		if control == "fire" and (pad_buttons.get(JOY_BUTTON_X, false) or pad_buttons.get(JOY_BUTTON_RIGHT_SHOULDER, false) or pad_trigger > 0.35):
+		if control == "fire" and not controls.overrides.has("fire/pad") and (pad_buttons.get(JOY_BUTTON_X, false) or pad_buttons.get(JOY_BUTTON_RIGHT_SHOULDER, false) or pad_trigger > 0.35):
 			return true
 	return _touch_control(control)
 
@@ -1174,7 +1241,9 @@ func _save_score() -> void:
 	save.set_value("game", "highscore", highscore)
 	save.set_value("settings", "hd", hd_enabled)
 	save.set_value("settings", "muted", muted)
-	save.save(AssetSource.user_path("score.cfg"))
+	var path = AssetSource.user_path("score.cfg")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
+	save.save(path)
 
 func _burst(pos: Vector2, color: Color, count: int) -> void:
 	for i in count:
@@ -1294,11 +1363,11 @@ func _draw() -> void:
 		draw_rect(Rect2(7, 51, 242, 116), Color(0, 0, 0, 0.88))
 		_center("MOON", 62, CYAN)
 		_center("PATROL", 80, PINK)
-		_center("HD REMAKE " + ("1.1.1" if OS.get_name() == "Android" else VERSION), 103, WHITE)
+		_center("HD REMAKE " + VERSION, 103, WHITE)
 		_center("UNOFFICIAL REMAKE", 116, PINK)
 		if int(clock * 2) % 2 == 0:
 			_center("ENTER / TAP", 128, CYAN)
-		_center("START / A / ENTER", 149, WHITE)
+		_center(controls.label("start", active_pad) + " START / LS MENU" if active_pad >= 0 else "ENTER START / P MENU", 149, WHITE)
 	elif state == "gameover":
 		draw_rect(Rect2(18, 80, 220, 75), Color(0, 0, 0, 0.9))
 		_center("GAME OVER", 94, PINK)
@@ -1397,9 +1466,11 @@ func _draw_hud() -> void:
 
 func _draw_controls() -> void:
 	draw_rect(Rect2(world_left, 243, world_right - world_left, 45), Color("111321"))
+	if active_pad >= 0 and mobile_layout:
+		_center(controls.label("jump", active_pad) + " JUMP " + controls.label("fire", active_pad) + " FIRE", 229, CYAN)
 	if active_pad >= 0 and not mobile_layout:
-		_center("A JUMP X FIRE Y REWIND", 251, CYAN)
-		_center("START SAVE-MENU RS HD", 268, WHITE)
+		_center(controls.label("jump", active_pad) + " JUMP " + controls.label("fire", active_pad) + " FIRE", 251, CYAN)
+		_center(controls.label("rewind", active_pad) + " REWIND " + controls.label("pause", active_pad) + " MENU", 268, WHITE)
 		return
 	var labels = {"left":"L", "right":"R", "jump":"JUMP", "fire":"FIRE", "rewind":"RWND"}
 	var buttons = _touch_rects()
@@ -1820,7 +1891,7 @@ func _save_state_test() -> void:
 	selected_slot = 1
 	_touch_pressed(Vector2(180, 80))
 	assert(selected_slot == 2, "Touch selects slot")
-	_touch_pressed(Vector2(120, 155))
+	_touch_pressed(Vector2(120, 140))
 	assert(not save_menu, "Touch returns to game")
 	active_pad = -1
 	save_root = usual_root
@@ -1861,3 +1932,4 @@ func _mobile_layout_test() -> void:
 	world_left = old_left
 	world_right = old_right
 	print("MOBILE LAYOUT PASS: proportional panorama, disjoint targets, multitouch and touch rewind")
+

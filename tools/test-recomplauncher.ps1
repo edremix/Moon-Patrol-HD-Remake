@@ -63,7 +63,7 @@ $play=Invoke-Game @('--headless','--quit-after','3')
 if($play.Code -ne 0 -or $play.Text -match 'SCRIPT ERROR'){throw ('Exit '+$play.Code+': '+$play.Text)}
 $log=Get-Content -LiteralPath (Join-Path $data 'logs/game.log') -Raw
 if($log -notmatch 'Godot Engine' -or $log -match 'SCRIPT ERROR'){throw $log}
-if(-not (Test-Path -LiteralPath (Join-Path $data 'score.cfg'))){throw 'Settings written outside managed data'}
+if(-not (Test-Path -LiteralPath (Join-Path $data 'settings/score.cfg'))){throw 'Settings written outside managed data'}
 if(Test-Path -LiteralPath (Join-Path $TestRoot 'standalone profile')){throw 'Managed run touched the ordinary profile'}
 if((Get-FileHash -LiteralPath $RomZip -Algorithm SHA256).Hash -ne $sourceHash){throw 'Source ROM modified'}
 # Existing standalone runtime, without wrapper or launcher flags, still uses its usual profile.
@@ -76,3 +76,4 @@ $info.ArgumentList.Add('--quit-after');$info.ArgumentList.Add('3')
 $process=[Diagnostics.Process]::Start($info);$process.WaitForExit()
 if($process.ExitCode -ne 0){throw 'Unmanaged startup failed'}
 'RECOMPLAUNCHER PASS: windowless prepare, UTF-8 progress, retained-copy rebuild, no-op update, cancelled staging recovery, stable entry-point startup, managed settings/logs, unchanged standalone startup, unmodified source ROM. Run source --smoke-test separately for gameplay and saves; release exports omit debug assertions.'
+

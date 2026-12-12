@@ -1,7 +1,7 @@
 name: Portable Windows release
 on:
   push:
-    branches: [main, recomplauncher-support, recomplauncher-achievements, arcade-achievements]
+    branches: [main, recomplauncher-support, recomplauncher-achievements, arcade-achievements, controller-cloud]
     paths: ['.github/workflows/release-portable.yml', 'tools/ci-portable.ps1']
   workflow_dispatch:
     inputs:
@@ -35,78 +35,11 @@ jobs:
         run: ./tools/ci-portable.ps1 -Work "$env:RUNNER_TEMP/moon-patrol-build"
       - name: Look up public catalog ID for achievement list
         run: node tools/find-recomp-catalog.cjs
-      - name: Publish verified Windows portable release
-        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $tag = 'v1.2.0'
-          $notes = @'
-          <!-- moon-patrol-portable-ci -->
-          Moon Patrol HD Remake Arcade PC-Port by edremix
-
-          ## Arcade-inspired Recomp Achievements — hosted activation pending
-          Download Moon-Patrol-HD-1.2.0-Windows-x64.zip and verify it with SHA256SUMS.txt. Extract the folder or add it to RecompLauncher. Easy Setup asks for your own original Irem mpatrol.zip and verifies all 16 ROM entries, then locally generates graphics, both courses and six music tracks. No ROM or generated original assets are included in this download.
-
-          - Arcade-inspired goals replace the preliminary set: three score tiers, Beginner/Champion course clears, deathless sectors, full squadrons, special targets and section-specific driving challenges. The violet-interceptor goal is adapted to the native enemy behaviour.
-          - Extra lives follow 10,000/30,000/50,000 points; course completion no longer grants an extra life. Sector labels consistently use 0/A–Z.
-          - Optional Windows events channel, 26 arcade-inspired achievements and a current-run score leaderboard. The hosted list must still be activated in the Developer Hub; live awards are not yet advertised. See Docs/ACHIEVEMENTS.md.
-          - Rewind, successful loaded states and test/preview runs are Casual for the session. Android achievements are not included.
-          - Stable Moon-Patrol.exe entry point for preparation and play; no installer or administrator privileges.
-          - Launcher settings for HD/pixel graphics, sound and window mode; Big Picture starts fullscreen.
-          - Managed saves, settings, logs, imports and caches under recompdata; no changes to native save/config formats or automatic old-profile migration.
-          - Retained-copy rebuilds, current-build detection and recovery from interrupted staging/completion markers.
-          - Native gameplay, gamepads, 15-second rewind, three save slots and proportional panorama remain available.
-
-          Gameplay is native. ImportTools includes the same temporary offline audio renderer used by the earlier Windows setup; those helpers run only during preparation and are retained for later rebuilds. No emulator runs during gameplay. Windows 10/11 x64, OpenGL 3.3 and .NET Framework 4.5+ are required. Executables are unsigned.
-
-          Validation: official schema, native Windows build, source/payload/embedded-asset audits, ROM preparation/rebuild/error/recovery checks, startup and source gameplay/save/rewind/control tests passed. RecompLauncher Developer tools, Linux, Proton, Steam Deck, macOS and Flatpak execution remain untested. Existing Godot shutdown warnings remain.
-
-          See docs/RECOMPLAUNCHER.md in the source for integration details and remaining standards. This release adds Windows portable support; the separately prepared Android ROM-import APK is not attached here yet. It remains a device-untested preview with optional private music transfer.
-
-          This is an unofficial project, not affiliated with the original rights holders. Original game material is supplied by the player and is not licensed by this repository.
-          '@
-          [IO.File]::WriteAllText('dist/RELEASE-NOTES.md', $notes, [Text.UTF8Encoding]::new($false))
-          # A draft without a Git tag is not available at releases/tags/TAG.
-          # Find drafts in the release collection, then use their numeric IDs.
-          $releases = gh api ('repos/' + $env:GITHUB_REPOSITORY + '/releases?per_page=100') | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect existing releases' }
-          $published = $releases | Where-Object tag_name -eq $tag | Select-Object -First 1
-          if ($published) {
-            if (-not $published.draft -or $published.author.login -ne 'github-actions[bot]' -or $published.body -notmatch 'moon-patrol-portable-ci') { throw 'Refusing to overwrite an unrelated draft or published download.' }
-            foreach ($asset in $published.assets) {
-              if ($asset.name -notin @('Moon-Patrol-HD-1.2.0-Windows-x64.zip', 'SHA256SUMS.txt')) { throw 'Unexpected asset in interrupted draft' }
-            }
-            foreach ($asset in $published.assets) {
-              gh api --method DELETE ('repos/' + $env:GITHUB_REPOSITORY + '/releases/assets/' + $asset.id)
-              if ($LASTEXITCODE -ne 0) { throw 'Cannot replace interrupted draft assets' }
-            }
-          } else {
-            $create = @{tag_name=$tag; target_commitish=$env:GITHUB_SHA; name='Moon Patrol HD Remake 1.2.0 — RecompLauncher Portable Edition'; body=$notes; draft=$true; prerelease=$false} | ConvertTo-Json
-            [IO.File]::WriteAllText('dist/release-create.json', $create, [Text.UTF8Encoding]::new($false))
-            $published = gh api --method POST ('repos/' + $env:GITHUB_REPOSITORY + '/releases') --input dist/release-create.json | ConvertFrom-Json
-            if ($LASTEXITCODE -ne 0) { throw 'Cannot create release draft' }
-          }
-          $headers = @{Authorization=('Bearer ' + $env:GH_TOKEN); Accept='application/vnd.github+json'; 'X-GitHub-Api-Version'='2022-11-28'}
-          foreach ($name in @('Moon-Patrol-HD-1.2.0-Windows-x64.zip', 'SHA256SUMS.txt')) {
-            $url = $published.upload_url.Split('{')[0] + '?name=' + [Uri]::EscapeDataString($name)
-            $type = if ($name.EndsWith('.zip')) { 'application/zip' } else { 'text/plain' }
-            $uploaded = Invoke-RestMethod -Uri $url -Method Post -Headers $headers -ContentType $type -InFile ('dist/' + $name) -TimeoutSec 1200
-            if ($uploaded.state -ne 'uploaded') { throw ('Upload incomplete: ' + $name) }
-          }
-          $releaseId = $published.id
-          $published = gh api ('repos/' + $env:GITHUB_REPOSITORY + '/releases/' + $releaseId) | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect draft assets' }
-          if ($published.assets.Count -ne 2) { throw 'Unexpected release asset count' }
-          foreach ($asset in $published.assets) {
-            if ($asset.name -notin @('Moon-Patrol-HD-1.2.0-Windows-x64.zip', 'SHA256SUMS.txt')) { throw 'Unexpected release asset' }
-            $expected = 'sha256:' + (Get-FileHash -LiteralPath ('dist/' + $asset.name) -Algorithm SHA256).Hash.ToLowerInvariant()
-            if ($asset.digest -ne $expected -or $asset.size -ne (Get-Item -LiteralPath ('dist/' + $asset.name)).Length) { throw ('Uploaded digest mismatch: ' + $asset.name) }
-          }
-          $publish = @{draft=$false; make_latest='true'; target_commitish=$env:GITHUB_SHA; body=$notes} | ConvertTo-Json
-          [IO.File]::WriteAllText('dist/release-publish.json', $publish, [Text.UTF8Encoding]::new($false))
-          $finished = gh api --method PATCH ('repos/' + $env:GITHUB_REPOSITORY + '/releases/' + $releaseId) --input dist/release-publish.json | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0) { throw 'Draft is uploaded but publication failed' }
-          if ($finished.draft) { throw 'Release is still draft' }
-          Write-Output $finished.html_url
+      # Both signed platforms must be prepared and verified before a joint release.
+      # This job builds a review artifact; it never publishes one platform alone.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Moon-Patrol-HD-1.3.0-Windows-x64
+          path: |
+            dist/Moon-Patrol-HD-1.3.0-Windows-x64.zip
+            dist/SHA256SUMS.txt

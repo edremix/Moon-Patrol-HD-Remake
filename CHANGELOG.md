@@ -1,5 +1,16 @@
 # Changes
 
+## 1.3.0 — controls and Android save integration
+
+- License the project's own application code under GPL-3.0-only with full license text, scope, source/build links and application notices. Original game material and artwork are outside this source-code grant; third-party terms remain intact.
+
+- Add controller-accessible Controls and confirmed Quit actions. Use controller-family button labels and RECOMPLAUNCHER_PAD defaults.
+- Add persistent keyboard/button/axis remapping, configurable stick deadzone and prompt-family override on both platforms. Desktop input continues to use Godot 4.5.1's SDL3 backend.
+- Register one independently content-verified ROM ZIP size/CRC for the launcher's Verified Copies badge. Repacked valid sets remain accepted by the existing per-ROM importer checks.
+- Add the official Android private save provider, restricted to states and settings, with the same two ordered desktop backup roots and android_saves_shared. ROMs and generated original data are never exposed. Physical-device/cloud roundtrip validation remains pending.
+- Move the second backup entry from score.cfg to settings in place; score.cfg and controls.cfg now live there. Existing state slots do not move. No old profile is automatically copied: restore earlier high-score/settings backups through the launcher, or preserve score.cfg manually under settings for standalone use.
+- Build both platforms as 1.3.0 (Android code 15). Fix the stale Android title-screen version label. Existing published 1.2.0 downloads remain unchanged.
+
 ## 1.2.0 — arcade-inspired achievements
 
 - Ship Windows and Android from the same game source at version 1.2.0. Android package code 14 preserves the existing signing identity. Shared extra-life and sector-label fixes now reach Android too.

@@ -21,7 +21,7 @@ foreach($entry in $inventory.files){
 }
 foreach($name in @('Moon-Patrol.exe','ImportTools/RenderAudio.exe')) {
  $identity=[Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $PackageFolder $name))
- if($identity.CompanyName -ne 'edremix' -or $identity.ProductName -ne 'Moon Patrol HD Remake' -or $identity.FileVersion -ne '1.2.0.0' -or -not $identity.FileDescription){throw ('Missing native identity: '+$name)}
+ if($identity.CompanyName -ne 'edremix' -or $identity.ProductName -ne 'Moon Patrol HD Remake' -or $identity.FileVersion -ne '1.3.0.0' -or -not $identity.FileDescription){throw ('Missing native identity: '+$name)}
 }
 $helper=Join-Path $probe 'RenderAudio.exe'
 & (Join-Path $PSScriptRoot 'compile-managed.ps1') -Output $helper -Sources @((Join-Path $root 'installer/Import/RenderAudio.cs'))
@@ -42,3 +42,4 @@ foreach($name in @('Moon-Patrol.exe','ImportTools','Runtime')){Copy-Item (Join-P
 $result=Invoke-Tool (Join-Path $changed 'Moon-Patrol.exe') @('--prepare') (Join-Path $probe 'data')
 if($result.Code -ne 3 -or $result.Text -notmatch 'Package integrity check failed'){throw 'Changed importer was not refused before execution'}
 'NATIVE TOOLS PASS: version identity, inventory, deterministic rebuild, core pin, arbitrary-library rejection, long-path guard and starter tamper rejection.'
+

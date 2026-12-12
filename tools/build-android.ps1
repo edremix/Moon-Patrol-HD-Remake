@@ -28,9 +28,9 @@ New-Item -ItemType Directory -Force $bridge,$classes,$dex | Out-Null
 $androidJar=Join-Path $AndroidSdk 'platforms/android-35/android.jar'
 $javac=Join-Path $JavaSdk 'bin/javac.exe'
 $java=Join-Path $JavaSdk 'bin/java.exe'
-& $javac -source 8 -target 8 -classpath $androidJar -d $classes (Join-Path $root 'android/compile-stubs/com/godot/game/GodotApp.java') (Join-Path $root 'android/src/com/godot/game/ImportAp.java')
+& $javac -source 8 -target 8 -classpath $androidJar -d $classes (Join-Path $root 'android/compile-stubs/com/godot/game/GodotApp.java') (Join-Path $root 'android/src/com/godot/game/ImportAp.java') (Join-Path $root 'android/src/com/recomplauncher/savedoor/RecompSaveDoor.java')
 if($LASTEXITCODE -ne 0){throw 'Android document bridge compilation failed'}
-& $java -cp (Join-Path $AndroidSdk 'build-tools/35.0.0/lib/d8.jar') com.android.tools.r8.D8 --release --min-api 24 --lib $androidJar --classpath $classes --output $dex (Join-Path $classes 'com/godot/game/ImportAp.class')
+& $java -cp (Join-Path $AndroidSdk 'build-tools/35.0.0/lib/d8.jar') com.android.tools.r8.D8 --release --min-api 24 --lib $androidJar --classpath $classes --output $dex (Join-Path $classes 'com/godot/game/ImportAp.class') (Join-Path $classes 'com/recomplauncher/savedoor/RecompSaveDoor.class')
 if($LASTEXITCODE -ne 0){throw 'Android document bridge dex conversion failed'}
 $customTemplate=Join-Path $bridge 'android-release-saf.apk'
 Copy-Item -LiteralPath $AndroidTemplate -Destination $customTemplate -Force
@@ -56,6 +56,11 @@ try {
   }
  }
  if($replacements -ne 1){throw 'Unexpected Godot template activity layout'}
+ $manifestFile=Join-Path $bridge 'AndroidManifest.xml'
+ [IO.File]::WriteAllBytes($manifestFile,$manifest)
+ & node (Join-Path $PSScriptRoot 'patch-android-save-door.cjs') $manifestFile
+ if($LASTEXITCODE -ne 0){throw 'Save door manifest registration failed'}
+ $manifest=[IO.File]::ReadAllBytes($manifestFile)
  $entry.Delete()
  $entry=$archive.CreateEntry('AndroidManifest.xml')
  $stream=$entry.Open()
@@ -81,5 +86,29 @@ try {
  & $Godot --headless --path (Join-Path $root 'game') --export-release 'Android ROM Import'
  if($LASTEXITCODE -ne 0){throw 'Android export failed'}
 } finally {[IO.File]::WriteAllText($presetPath,$original,[Text.UTF8Encoding]::new($false))}
-Get-FileHash -LiteralPath (Join-Path $root 'dist/Moon-Patrol-HD-1.2.0-Android-ROM-Import.apk') -Algorithm SHA256
+# Godot's non-Gradle exporter rewrites every provider authority to .fileprovider.
+# Repair only our provider after export, then align and re-sign the actual final bytes.
+$apk=Join-Path $root 'dist/Moon-Patrol-HD-1.3.0-Android-ROM-Import.apk'
+$archive=[IO.Compression.ZipFile]::Open($apk,[IO.Compression.ZipArchiveMode]::Update)
+try {
+ $entry=$archive.GetEntry('AndroidManifest.xml')
+ $stream=$entry.Open();$memory=[IO.MemoryStream]::new()
+ try {$stream.CopyTo($memory)} finally {$stream.Dispose()}
+ [IO.File]::WriteAllBytes($manifestFile,$memory.ToArray());$memory.Dispose()
+ & node (Join-Path $PSScriptRoot 'patch-android-save-door.cjs') $manifestFile --repair
+ if($LASTEXITCODE -ne 0){throw 'Final provider authority repair failed'}
+ $entry.Delete()
+ [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,$manifestFile,'AndroidManifest.xml') | Out-Null
+} finally {$archive.Dispose()}
+$aligned=Join-Path $bridge 'aligned.apk'
+& (Join-Path $AndroidSdk 'build-tools/35.0.0/zipalign.exe') -f -p 4 $apk $aligned
+if($LASTEXITCODE -ne 0){throw 'Final APK alignment failed'}
+Copy-Item -LiteralPath $aligned -Destination $apk -Force
+& $java -jar (Join-Path $AndroidSdk 'build-tools/35.0.0/lib/apksigner.jar') sign --ks $Keystore --ks-key-alias $KeyAlias --ks-pass env:MOON_ANDROID_KEY_PASSWORD $apk
+if($LASTEXITCODE -ne 0){throw 'Final APK signing failed'}
+& $java -jar (Join-Path $AndroidSdk 'build-tools/35.0.0/lib/apksigner.jar') verify $apk
+if($LASTEXITCODE -ne 0){throw 'Final APK signature verification failed'}
+& node (Join-Path $PSScriptRoot 'check-android-apk.cjs') $apk
+if($LASTEXITCODE -ne 0){throw 'Final Android payload audit failed'}
+Get-FileHash -LiteralPath (Join-Path $root 'dist/Moon-Patrol-HD-1.3.0-Android-ROM-Import.apk') -Algorithm SHA256
 
