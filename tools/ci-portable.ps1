@@ -1,6 +1,7 @@
 param([Parameter(Mandatory=$true)][string]$Work)
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
+$root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $Work=[IO.Path]::GetFullPath($Work)
 New-Item -ItemType Directory -Force $Work | Out-Null
 function Download-Checked([string]$Url,[string]$Name,[string]$Sha256){
