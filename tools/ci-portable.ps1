@@ -41,10 +41,10 @@ $env:APPDATA=Join-Path $Work 'build-profile'
 New-Item -ItemType Directory -Force $env:APPDATA | Out-Null
 & (Join-Path $PSScriptRoot 'test-achievements.ps1') -Godot (Join-Path $Work 'godot/Godot_v4.5.1-stable_win64_console.exe')
 if($LASTEXITCODE -ne 0){throw 'Achievement validation failed'}
-& (Join-Path $Work 'godot/Godot_v4.5.1-stable_win64_console.exe') --headless --path (Join-Path $root 'game') --script (Join-Path $root 'tests/controller_test.gd')
-if($LASTEXITCODE -ne 0){throw 'Controller validation failed'}
 & (Join-Path $PSScriptRoot 'build-portable.ps1') -Godot (Join-Path $Work 'godot/Godot_v4.5.1-stable_win64_console.exe') -WindowsTemplate (Join-Path $Work 'windows-template.exe') -NodeExe (Join-Path $Work 'node.exe') -FbneoDll (Join-Path $Work 'fbneo_libretro.dll')
 if($LASTEXITCODE -ne 0){throw 'Portable build failed'}
+& (Join-Path $Work 'godot/Godot_v4.5.1-stable_win64_console.exe') --headless --path (Join-Path $root 'game') --script (Join-Path $root 'tests/controller_test.gd')
+if($LASTEXITCODE -ne 0){throw 'Controller validation failed'}
 $root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $stage=[IO.File]::ReadAllText((Join-Path $root 'build/latest-portable-stage.txt'))
 & (Join-Path $PSScriptRoot 'test-native-tools.ps1') -PackageFolder $stage
