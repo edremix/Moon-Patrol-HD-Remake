@@ -21,4 +21,3 @@ for(let i=0;i<count;i++){
 const expected=fs.readFileSync(path.join(__dirname,'../installer/rom-manifest.txt'),'utf8').trim().split(/\r?\n/);
 for(const line of expected){const [sha,size,name]=line.split('|'),raw=entries.get(name);if(!raw||raw.length!==+size||crypto.createHash('sha1').update(raw).digest('hex')!==sha)throw Error('ROM mismatch: '+name);}
 console.log(JSON.stringify({name:'Irem original set — verified archive variant',size:b.length,crc32:crc(b)},null,2));
-

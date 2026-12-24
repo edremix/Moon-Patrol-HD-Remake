@@ -68,4 +68,3 @@ func run() -> void:
 	await process_frame
 	print("CONTROLLER PASS: remapping, axis release, persistence, families, touch, menu and quit")
 	quit()
-

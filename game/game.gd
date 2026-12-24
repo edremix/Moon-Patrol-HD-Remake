@@ -5,7 +5,7 @@ const WHITE = Color("fff4dc")
 const CYAN = Color("4affee")
 const PINK = Color("f759bd")
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-const VERSION = "1.3.0"
+const VERSION = "1.4.0"
 const AssetSource = preload("res://asset_source.gd")
 var achievements = preload("res://achievement_events.gd").new()
 var assets_ready = false
@@ -69,6 +69,7 @@ var hd_rover = preload("res://assets/hd/rover.svg")
 var hd_ufo = preload("res://assets/hd/ufo.svg")
 var hd_rock = preload("res://assets/hd/rock.svg")
 var hd_font_atlas: Texture2D = preload("res://assets/hd/font-atlas.png")
+var hd_ui_font: FontVariation = FontVariation.new()
 var active_pad = -1
 var pad_buttons: Dictionary = {}
 var pad_axis = 0.0
@@ -278,6 +279,7 @@ func _open_controls() -> void:
 	panel.bindings = controls
 	panel.device = active_pad
 	panel.closed.connect(func(): controls_open = false; pad_buttons.clear(); rewind_key_down = false)
+	panel.display_changed.connect(_apply_display_settings)
 	add_child(panel)
 	get_viewport().set_input_as_handled()
 
@@ -349,6 +351,8 @@ func _notification(what: int) -> void:
 		_pause()
 
 func _ready() -> void:
+	hd_ui_font.base_font = preload("res://assets/hd/Oxanium-Variable.ttf")
+	hd_ui_font.variation_opentype = {"wght": 900.0}
 	controls.load_settings()
 	for argument in OS.get_cmdline_user_args():
 		if argument.contains("test") or argument.contains("preview") or argument.begins_with("--section") or argument.begins_with("--distance"):
@@ -367,6 +371,7 @@ func _ready() -> void:
 		import_shortcut.offset_bottom = 68
 		import_shortcut.pressed.connect(_open_import)
 		overlay.add_child(import_shortcut)
+	_apply_display_settings(true)
 	assets_ready = AssetSource.ready() and CourseData.ensure_loaded()
 	if "--audit-assets" in OS.get_cmdline_user_args():
 		for name in ["original_course.json","sprites.png","tiles.png","background0.png","background1.png","background2.png","music/main_theme.wav"]:
@@ -389,6 +394,17 @@ func _ready() -> void:
 		highscore = save.get_value("game", "highscore", 10000)
 		hd_enabled = save.get_value("settings", "hd", true)
 		muted = save.get_value("settings", "muted", false)
+	# RecompLauncher settings arrive as launch arguments, so apply them after the
+	# standalone INI fallback and before any audio or graphics are initialized.
+	for argument in OS.get_cmdline_user_args():
+		if argument == "--graphics=hd":
+			hd_enabled = true
+		elif argument == "--graphics=pixels":
+			hd_enabled = false
+		elif argument == "--sound=on":
+			muted = false
+		elif argument == "--sound=muted":
+			muted = true
 	audio = AudioStreamPlayer.new()
 	var generator = AudioStreamGenerator.new()
 	generator.mix_rate = 22050
@@ -401,6 +417,7 @@ func _ready() -> void:
 	music.volume_db = -7.0
 	add_child(music)
 	music.finished.connect(_on_music_finished)
+	_play_music("main_theme")
 	if "--achievement-test" in OS.get_cmdline_user_args():
 		test_mode = true
 		_achievement_test.call_deferred()
@@ -589,7 +606,9 @@ func _input_mapped(event: InputEvent) -> void:
 			KEY_H:
 				hd_enabled = not hd_enabled
 			KEY_F11:
-				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
+				controls.window_mode = "windowed" if controls.window_mode == "borderless" else "borderless"
+				controls.persist()
+				_apply_display_settings()
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			touch_points[event.index] = _screen_to_game(event.position)
@@ -671,10 +690,14 @@ func _play_music(track: String, next_track: String = "") -> void:
 		return
 	var path = AssetSource.path("music/" + track + ".wav")
 	if not ResourceLoader.exists(path) and not FileAccess.file_exists(path):
+		push_warning("Music asset is missing: " + path)
 		return
 	music_track = track
 	music_next = next_track
 	var stream: AudioStreamWAV = load(path) if path.begins_with("res://") else AudioStreamWAV.load_from_file(path)
+	if stream == null:
+		push_warning("Music asset could not be loaded: " + path)
+		return
 	if track == "main_theme":
 		stream.loop_end = int(stream.get_length() * stream.mix_rate)
 		stream.loop_begin = 0
@@ -880,7 +903,7 @@ func _physics_process(delta: float) -> void:
 				state = "gameover"
 				achievements.game_over(score)
 				_save_score()
-				_play_music("game_over")
+				_play_music("game_over", "main_theme")
 	_update_audio()
 	queue_redraw()
 
@@ -1084,6 +1107,8 @@ func _update_game(dt: float) -> void:
 	if not test_mode:
 		_process_route()
 	distance += step
+	if jump_y == 0 and int(distance / 16.0) > int((distance - step) / 16.0):
+		_wheel_dust()
 	if jump_y < 0 or velocity_y < 0:
 		jump_world_y += velocity_y * dt
 		velocity_y += OriginalMotion.GRAVITY * dt
@@ -1094,9 +1119,17 @@ func _update_game(dt: float) -> void:
 			_tone("land", 90, 0.05)
 	fire_cooldown -= dt
 	forward_slot -= dt
-	if _held("fire") and not fire_was_held:
+	var fire_held = _held("fire")
+	var auto_held = _held("auto_fire")
+	var turbo_held = _held("turbo_fire")
+	if turbo_held or auto_held:
+		if fire_cooldown <= 0.0:
+			_fire()
+			fire_cooldown = 1.0 / (14.0 if turbo_held else 5.0)
+	elif fire_held and not fire_was_held:
 		_fire()
-	fire_was_held = _held("fire")
+		fire_cooldown = 0.0
+	fire_was_held = fire_held
 	_tick_original_air(dt)
 	for ob in obstacles:
 		if ob.kind == "rocket":
@@ -1221,7 +1254,7 @@ func _die() -> void:
 	lives -= 1
 	state = "dying"
 	death_timer = 2.8
-	_burst(Vector2(x, _ground_y(x) - 12 + jump_y), PINK, 45)
+	_rover_explosion(Vector2(x, _ground_y(x) - 19 + jump_y))
 	_tone("explosion", 140, 0.5)
 	_play_music("life_lost")
 	_rumble(0.7, 0.4)
@@ -1247,12 +1280,60 @@ func _save_score() -> void:
 
 func _burst(pos: Vector2, color: Color, count: int) -> void:
 	for i in count:
-		particles.append({"pos": pos, "vel": Vector2(game_rng.randf_range(-60, 60), game_rng.randf_range(-90, 20)), "life": game_rng.randf_range(0.25, 0.9), "color": color})
+		var velocity = Vector2(game_rng.randf_range(-78, 78), game_rng.randf_range(-115, 25))
+		var life = game_rng.randf_range(0.3, 0.95)
+		particles.append({"pos": pos, "vel": velocity, "life": life, "ttl": life, "color": color, "size": 1.1 + fposmod(i * 0.71, 1.4), "kind": "spark"})
+
+func _rover_explosion(pos: Vector2) -> void:
+	# A hard impact: white flash, layered flame tongues, lifted armor and a dirty smoke column.
+	for i in 38:
+		var angle = TAU * float(i) / 38.0 + game_rng.randf_range(-0.12, 0.12)
+		var speed_out = game_rng.randf_range(34, 128)
+		var life = game_rng.randf_range(0.5, 1.05)
+		particles.append({"kind":"flame", "pos":pos + Vector2(game_rng.randf_range(-5,5), game_rng.randf_range(-4,4)), "vel":Vector2(cos(angle) * speed_out, sin(angle) * speed_out - 24), "life":life, "ttl":life, "size":game_rng.randf_range(6.5, 12.5), "color": [Color("ff4a1f"), Color("ff7a22"), Color("ffb52e"), Color("ffe36a")][i % 4]})
+	for i in 20:
+		var angle = TAU * float(i) / 20.0 + game_rng.randf_range(-0.14, 0.14)
+		var speed_out = game_rng.randf_range(62, 176)
+		var life = game_rng.randf_range(0.8, 1.65)
+		particles.append({"kind":"shard", "pos":pos + Vector2(game_rng.randf_range(-7,7), game_rng.randf_range(-5,5)), "vel":Vector2(cos(angle) * speed_out, sin(angle) * speed_out - 44), "life":life, "ttl":life, "size":game_rng.randf_range(6.0, 11.5), "rotation":game_rng.randf_range(0, TAU), "spin":game_rng.randf_range(-15,15), "color": [Color("ff75ca"), Color("55edec"), Color("e5e9f8"), Color("f6aa48")][i % 4]})
+	for i in 15:
+		var life = game_rng.randf_range(1.15, 2.1)
+		particles.append({"kind":"smoke", "pos":pos + Vector2(game_rng.randf_range(-12,12), game_rng.randf_range(-8,6)), "vel":Vector2(game_rng.randf_range(-31,31), game_rng.randf_range(-58,-30)), "life":life, "ttl":life, "size":game_rng.randf_range(6,11), "color": [Color("30394e"), Color("46516d"), Color("5d5267")][i % 3]})
+	# Brief central flash and a hot, expanding shock ring make the blast read at a glance.
+	particles.append({"kind":"blast", "pos":pos, "vel":Vector2.ZERO, "life":0.26, "ttl":0.26, "size":20.0, "color":Color("fff1a1")})
+	_burst(pos, Color("fff0a0"), 56)
+
+func _wheel_dust() -> void:
+	if not hd_enabled:
+		return
+	for index in 2:
+		var wheel_x = x - 12.0 + index * 12.0
+		var ground = _ground_y(wheel_x)
+		particles.append({"pos": Vector2(wheel_x - 2, ground - 1), "vel": Vector2(-11.0 - index * 3.0, -8.0 - index * 2.0), "life": 0.42, "color": Color("e9b9a2"), "size": 1.3 + index * 0.25, "kind": "dust"})
 
 func _update_particles(dt: float) -> void:
 	for p in particles:
 		p.pos += p.vel * dt
-		p.vel.y += 130 * dt
+		var kind = p.get("kind", "spark")
+		if kind == "dust":
+			p.vel.y -= 5 * dt
+			p.size = minf(4.5, p.size + dt * 3.0)
+		elif kind == "shard":
+			p.vel.y += 150 * dt
+			p.rotation += p.spin * dt
+		elif kind == "flame":
+			p.vel *= maxf(0.0, 1.0 - dt * 1.6)
+			p.vel.y -= 14 * dt
+			p.size = maxf(0.5, p.size - dt * 8.0)
+		elif kind == "smoke":
+			p.vel *= maxf(0.0, 1.0 - dt * 0.7)
+			p.size += dt * 4.2
+		elif kind == "spark":
+			p.vel.y += 130 * dt
+		elif kind == "blast":
+			p.size += dt * 95.0
+		else:
+			p.vel.y += 130 * dt
 		p.life -= dt
 	particles = particles.filter(func(p): return p.life > 0)
 
@@ -1291,17 +1372,16 @@ func _sprite(tile: int, pos: Vector2, palette: int = 0, scale_factor: float = 1.
 	draw_texture_rect_region(atlas, Rect2(pos, Vector2.ONE * 16 * scale_factor), source)
 
 func _text(value: String, pos: Vector2, color: Color = WHITE, scale_factor: float = 1.0) -> void:
-	# Font is drawn from the extracted 8x8 original character graphics.
-	var cursor = pos
-	for ch in value.to_upper():
-		var code = ch.unicode_at(0)
-		if ch != " ":
-			if hd_enabled:
-				var glyph = clampi(code - 32, 0, 94)
-				draw_texture_rect_region(hd_font_atlas, Rect2(cursor, Vector2(8,10) * scale_factor), Rect2((glyph % 16) * 32, int(glyph / 16) * 40, 32,40), color)
-			else:
-				draw_texture_rect_region(font_atlas, Rect2(cursor, Vector2.ONE * 8 * scale_factor), Rect2((code % 16) * 8, int(code / 16) * 8, 8, 8), color)
-		cursor.x += 8 * scale_factor
+	# Keep the futuristic face crisp with one restrained offset shadow.
+	var font_size = maxi(1, roundi(13 * scale_factor))
+	var baseline = pos + Vector2(0, 12 * scale_factor)
+	var label = value.to_upper()
+	draw_string(hd_ui_font, baseline + Vector2(1.0, 1.0) * scale_factor, label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color("07182d"))
+	draw_string_outline(hd_ui_font, baseline, label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, maxi(2, roundi(scale_factor * 1.5)), Color("132d48"))
+	draw_string(hd_ui_font, baseline, label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+
+func _text_width(value: String, scale_factor: float = 1.0) -> float:
+	return hd_ui_font.get_string_size(value.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(1, roundi(13 * scale_factor))).x
 
 # Expand only the scenery: the original simulation and its timing stay centered.
 var world_left = 0.0
@@ -1312,10 +1392,48 @@ var mobile_layout = false
 func _update_layout() -> void:
 	mobile_layout = OS.get_name() == "Android" or "--android-preview" in OS.get_cmdline_user_args()
 	var viewport_size = get_viewport_rect().size
-	position = (viewport_size - Vector2(1024, 1152)) * 0.5
-	world_left = -position.x / 4.0
-	world_right = 256.0 - world_left
+	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
+		return
+	var target_aspect = viewport_size.x / viewport_size.y
+	match controls.aspect_mode:
+		"4:3": target_aspect = 4.0 / 3.0
+		"16:9": target_aspect = 16.0 / 9.0
+		"21:9": target_aspect = 21.0 / 9.0
+		"32:9": target_aspect = 32.0 / 9.0
+	var world_width = 288.0 * target_aspect
+	var view_scale = minf(viewport_size.y / 288.0, viewport_size.x / world_width)
+	scale = Vector2.ONE * view_scale
+	position = viewport_size * 0.5 - Vector2(128.0, 144.0) * view_scale
+	world_left = 128.0 - world_width * 0.5
+	world_right = 128.0 + world_width * 0.5
 	queue_redraw()
+
+func _apply_display_settings(use_launcher_mode: bool = false) -> void:
+	if OS.get_name() != "Android":
+		var selected_mode = controls.window_mode
+		if use_launcher_mode:
+			for argument in OS.get_cmdline_user_args():
+				if argument == "--window-mode=windowed":
+					selected_mode = "windowed"
+				elif argument in ["--window-mode=fullscreen", "--window-mode=auto"]:
+					selected_mode = "borderless"
+			controls.window_mode = selected_mode
+		var borderless = selected_mode == "borderless"
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, borderless)
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if borderless else DisplayServer.WINDOW_MODE_WINDOWED)
+		if not borderless:
+			var requested = Vector2i(1280, 720)
+			if controls.resolution != "native":
+				var parts = str(controls.resolution).split("x")
+				if parts.size() == 2 and parts[0].is_valid_int() and parts[1].is_valid_int():
+					requested = Vector2i(int(parts[0]), int(parts[1]))
+			var screen = DisplayServer.window_get_current_screen()
+			var display_size = DisplayServer.screen_get_size(screen)
+			requested.x = mini(requested.x, display_size.x)
+			requested.y = mini(requested.y, display_size.y)
+			DisplayServer.window_set_size(requested)
+			DisplayServer.window_set_position(DisplayServer.screen_get_position(screen) + (display_size - requested) / 2)
+	_update_layout()
 
 func _touch_rects() -> Dictionary:
 	if mobile_layout:
@@ -1348,7 +1466,7 @@ func _draw_panorama_sky() -> void:
 	draw_texture_rect(hd_sky, Rect2(0, 48, 256, 191), false)
 
 func _center(value: String, y: float, color: Color = WHITE) -> void:
-	_text(value, Vector2((256 - value.length() * 8) / 2.0, y), color)
+	_text(value, Vector2((256 - _text_width(value)) / 2.0, y), color)
 
 func _draw() -> void:
 	if not assets_ready:
@@ -1430,7 +1548,7 @@ func _draw_world() -> void:
 	if state != "dying":
 		_draw_rover(Vector2(x, _ground_y(x) + jump_y))
 	for p in particles:
-		draw_rect(Rect2(p.pos, Vector2(2, 2)), p.color)
+		_draw_particle(p)
 
 func _draw_rover(pos: Vector2) -> void:
 	if hd_enabled:
@@ -1478,7 +1596,7 @@ func _draw_controls() -> void:
 		var rect: Rect2 = buttons[control]
 		var active = _touch_control(control)
 		draw_style_box(_button_style(active), rect)
-		_text(labels[control], Vector2(rect.position.x + (rect.size.x - labels[control].length() * 8) / 2, 260), CYAN if control in ["left","right","rewind"] else PINK)
+		_text(labels[control], Vector2(rect.position.x + (rect.size.x - _text_width(labels[control])) / 2, 260), CYAN if control in ["left","right","rewind"] else PINK)
 
 func _button_style(active: bool) -> StyleBoxFlat:
 	var style = StyleBoxFlat.new()
@@ -1494,8 +1612,25 @@ func _draw_hd_rover(pos: Vector2) -> void:
 	pos = Vector2.ZERO
 	var bob = sin(clock * speed * 0.3) * 0.35 if jump_y == 0 else 0.0
 	draw_texture_rect(hd_rover, Rect2(pos + Vector2(-21, -32 + bob), Vector2(42, 26.25)), false, Color("ff9999") if course > 0 else Color.WHITE)
+	var center_ground = _ground_y(x)
 	for i in 3:
-		var wheel = pos + Vector2(-12 + i * 12, -4)
+		var wheel_x = -12.0 + i * 12.0
+		var wheel = pos + Vector2(wheel_x, -4)
+		# Each wheel follows the road independently around the chassis pitch.
+		var road_delta = _ground_y(x + wheel_x) - center_ground
+		var chassis_delta = tan(slope) * wheel_x
+		var travel = clampf(road_delta - chassis_delta, -3.5, 3.5) if jump_y == 0 else 0.0
+		wheel.y += travel
+		var mount = pos + Vector2(wheel_x, -12 + bob)
+		var spring_top = mount + Vector2(0, 1)
+		var spring_bottom = wheel + Vector2(0, -3.8)
+		draw_line(mount, wheel + Vector2(0, -2.5), Color("25263b"), 2.1, true)
+		draw_line(spring_top, spring_bottom, Color("d5d9e8"), 1.15, true)
+		for coil in 3:
+			var t = (coil + 1.0) / 4.0
+			var spring_y = lerpf(spring_top.y, spring_bottom.y, t)
+			var zig = 1.1 if coil % 2 == 0 else -1.1
+			draw_line(Vector2(wheel.x - 1.1, spring_y - 0.8), Vector2(wheel.x + zig, spring_y), Color("f3c7e4"), 0.65, true)
 		draw_circle(wheel, 5, Color("182136"), true, -1, true)
 		draw_arc(wheel, 4.2, 0, TAU, 32, Color("aab4cc"), 0.8, true)
 		draw_circle(wheel, 2.8, Color("344f72"), true, -1, true)
@@ -1579,8 +1714,10 @@ func _draw_hd_world() -> void:
 	var section = clampi(int(distance / CourseData.LENGTH), 0, 25)
 	var stage = CourseData.stage(section)
 	var scroll = distance if state != "title" else clock * 20
-	var road = Color("c56c96")
-	var tint = Color.WHITE
+	var road_colors = [Color("c56c96"), Color("d68172"), Color("9f79b8"), Color("6f9aa4"), Color("b19a65")]
+	var scene_tints = [Color("e5edff"), Color("ffe5d9"), Color("e3dbff"), Color("d9fff3"), Color("fff0d0")]
+	var road: Color = road_colors[stage]
+	var tint: Color = scene_tints[stage]
 	_draw_panorama_sky()
 	var far_x = -fmod(scroll * 0.18, 256)
 	var near_x = -fmod(scroll * 0.38, 256)
@@ -1631,7 +1768,49 @@ func _draw_hd_world() -> void:
 	if state != "dying":
 		_draw_hd_rover(Vector2(x, _ground_y(x) + jump_y))
 	for p in particles:
-		draw_circle(p.pos, maxf(0.3, p.life * 2), p.color, true, -1, true)
+		_draw_particle(p)
+
+func _draw_particle(p: Dictionary) -> void:
+	var kind: String = p.get("kind", "spark")
+	var life_ratio = clampf(float(p.life) / maxf(0.01, float(p.get("ttl", 1.0))), 0.0, 1.0)
+	var alpha = clampf(float(p.life) * 1.6, 0.0, 1.0)
+	var pos: Vector2 = p.pos
+	var color: Color = p.color
+	if kind == "dust":
+		draw_circle(pos, p.size * 1.8, Color(color, life_ratio * 0.1), true, -1, true)
+		draw_circle(pos, p.size, Color(color, life_ratio * 0.3), true, -1, true)
+	elif kind == "smoke":
+		var radius: float = p.size * (1.0 - life_ratio * 0.2)
+		draw_circle(pos, radius * 1.45, Color(color.lightened(0.18), alpha * 0.08), true, -1, true)
+		draw_circle(pos, radius, Color(color, alpha * 0.28), true, -1, true)
+	elif kind == "flame":
+		var radius: float = p.size * (0.35 + life_ratio * 0.75)
+		var direction: Vector2 = p.vel.normalized()
+		var tip: Vector2 = pos - direction * radius * 1.65 + Vector2(0, -radius * 0.6)
+		var side = direction.orthogonal() * radius * 0.7
+		var flame_shape = PackedVector2Array([pos + side, pos - side, tip])
+		draw_circle(pos, radius + 3.0, Color("ff3d1a", alpha * 0.2), true, -1, true)
+		draw_colored_polygon(flame_shape, Color(color, alpha))
+		draw_circle(pos - direction * radius * 0.25, radius * 0.42, Color("fff2a1", alpha * 0.95), true, -1, true)
+	elif kind == "shard":
+		var angle: float = p.rotation
+		var axis = Vector2(cos(angle), sin(angle))
+		var side = axis.orthogonal()
+		var length: float = p.size * (0.7 + life_ratio * 0.3)
+		var shard = PackedVector2Array([pos - axis * length, pos + side * length * 0.32, pos + axis * length * 0.8 - side * length * 0.15, pos - side * length * 0.35])
+		draw_colored_polygon(shard, Color(color, alpha))
+		draw_polyline(PackedVector2Array([shard[0], shard[1], shard[2]]), Color("fff1dc", alpha * 0.95), 1.15, true)
+		draw_line(shard[1], shard[3], Color(color.darkened(0.62), alpha), 1.0, true)
+	elif kind == "blast":
+		draw_circle(pos, p.size * 0.76, Color("ff512c", alpha * 0.22), true, -1, true)
+		draw_circle(pos, p.size * 0.46, Color("ffd34f", alpha * 0.46), true, -1, true)
+		draw_circle(pos, p.size * 0.19, Color("fff9d8", alpha * 0.9), true, -1, true)
+	elif kind == "spark":
+		var radius: float = p.get("size", 1.4) * (0.5 + life_ratio * 0.5)
+		var trail = p.vel.normalized() * minf(8.0, p.vel.length() * 0.075)
+		draw_line(pos - trail, pos + trail * 0.25, Color(color, alpha * 0.7), maxf(0.8, radius * 0.7), true)
+		draw_circle(pos, radius + 1.5, Color(color, alpha * 0.12), true, -1, true)
+		draw_circle(pos, radius, Color("fff3bd", alpha), true, -1, true)
 
 
 func _achievement_test() -> void:
@@ -1932,4 +2111,3 @@ func _mobile_layout_test() -> void:
 	world_left = old_left
 	world_right = old_right
 	print("MOBILE LAYOUT PASS: proportional panorama, disjoint targets, multitouch and touch rewind")
-

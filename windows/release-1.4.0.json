@@ -1,0 +1,19 @@
+{
+  "version": "1.4.0",
+  "notes": "Joint ROM-free Windows and Android release from shared gameplay source. Windows restores local original soundtrack generation and includes the RecompLauncher launcher/runtime together. Android includes synchronized game code, high-resolution UI and controls, and private music import. Android is still a device-untested preview; no VirusTotal scan was performed for 1.4.0.",
+  "assets": [
+    {
+      "sha256": "3c5aaa5c7c3df5adfa4c05a36bdea82e2a2215abce51983cdd59b558ed996a57",
+      "bytes": 88728306,
+      "filename": "Moon-Patrol-HD-1.4.0-Windows-x64.zip"
+    },
+    {
+      "sha256": "98703a4f0721d0d2911ecfffd6d094129c683f91e22fd974f898af4e16143b65",
+      "bytes": 52397227,
+      "filename": "Moon-Patrol-HD-1.4.0-Android-ROM-Import.apk"
+    }
+  ],
+  "certificate_sha256": "9f9f9228e829c9e03a975a1ebb8e8f0890407fa9d18b050259e610ca4eaebe4b",
+  "android_version_code": 16,
+  "rom_free": true
+}

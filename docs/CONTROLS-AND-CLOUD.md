@@ -36,4 +36,3 @@ Local checks: controller rebinding/button/axis release/persistence/family labels
 **Known Windows limitation:** the exported headless achievement integration test intermittently exits with 0xC0000005 after printing GAME ACHIEVEMENTS PASS. Other runs exit normally. This shutdown instability is unresolved; passing gameplay/event assertions do not mean the exported test is consistently clean. The source gameplay/control/save/rewind suites pass. Controller Quit is reachable and flushes settings before requesting exit, but a crash-free exit on every machine is not claimed. Existing Godot ObjectDB shutdown warnings also remain.
 
 References: [launcher support guide](https://github.com/elripalda/RecompLauncher/blob/main/docs/DEVELOPERS.md), [official provider source](https://github.com/elripalda/RecompLauncher/blob/main/docs/android/RecompSaveDoor.java), [Godot controller support](https://docs.godotengine.org/en/4.5/tutorials/inputs/controllers_gamepads_joysticks.html).
-

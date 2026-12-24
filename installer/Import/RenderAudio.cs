@@ -28,9 +28,8 @@ class RenderAudio {
  [DllImport(Core,CallingConvention=CallingConvention.Cdecl)] static extern void retro_run();
  [DllImport(Core,CallingConvention=CallingConvention.Cdecl)] static extern void retro_reset();
  [DllImport(Core,CallingConvention=CallingConvention.Cdecl)] [return:MarshalAs(UnmanagedType.I1)] static extern bool retro_load_game(ref Game game);
- [DllImport(Core,CallingConvention=CallingConvention.Cdecl)] static extern IntPtr retro_get_memory_data(uint id);
- [DllImport(Core,CallingConvention=CallingConvention.Cdecl)] static extern UIntPtr retro_get_memory_size(uint id);
  static IntPtr dir;
+ static int inputFrame;
  static List<Delegate> keep=new List<Delegate>();
  static List<IntPtr> allocations=new List<IntPtr>();
  static MemoryStream pcm;
@@ -49,11 +48,12 @@ class RenderAudio {
   if(c==47){Marshal.WriteInt32(p,3);return true;}
   return false;}
  static UIntPtr Audio(IntPtr p,UIntPtr n){int count=checked((int)n.ToUInt64())*4;byte[] b=new byte[count];Marshal.Copy(p,b,0,count);if(pcm!=null)pcm.Write(b,0,b.Length);return n;}
+ static short InputState(uint port,uint device,uint index,uint id){if(port!=0||device!=1)return 0;if(id==2&&inputFrame>=60&&inputFrame<66)return 1;if(id==3&&inputFrame>=90&&inputFrame<102)return 1;return 0;}
  static void Wav(string path){byte[] b=pcm.ToArray();using(BinaryWriter w=new BinaryWriter(File.Create(path))){w.Write(System.Text.Encoding.ASCII.GetBytes("RIFF"));w.Write(b.Length+36);w.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt "));w.Write(16);w.Write((short)1);w.Write((short)2);w.Write(44100);w.Write(176400);w.Write((short)4);w.Write((short)16);w.Write(System.Text.Encoding.ASCII.GetBytes("data"));w.Write(b.Length);w.Write(b);} }
  static int Main(string[] args) {
   bool initialized=false,loaded=false;
   try {
-   if(args.Length!=4 || (args[3]!="music" && args[3]!="theme"))throw new ArgumentException("Usage: RenderAudio BUNDLED_CORE OUTPUT_DIRECTORY VERIFIED_ROM music|theme");
+   if(args.Length!=5)throw new ArgumentException("Usage: RenderAudio BUNDLED_CORE OUTPUT_DIRECTORY COMMAND_ROM COMMAND FRAMES");
    string bundled=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,Core);
    if(!string.Equals(Path.GetFullPath(args[0]),bundled,StringComparison.OrdinalIgnoreCase))throw new ArgumentException("Only the bundled FBNeo core is accepted.");
    string output=Path.GetFullPath(args[1]),rom=Path.GetFullPath(args[2]);
@@ -65,22 +65,21 @@ class RenderAudio {
     string digest;using(var sha=SHA256.Create())digest=BitConverter.ToString(sha.ComputeHash(core)).Replace("-","").ToLowerInvariant();
     if(digest!=CoreSha256)throw new IOException("FBNeo core checksum mismatch. Restore the original package.");
     Directory.CreateDirectory(output);dir=Allocate(output);
-    Env environment=new Env(Environment);Video video=new Video((p,w,h,s)=>{});Sample sample=new Sample((l,r)=>{});Batch batch=new Batch(Audio);Void poll=new Void(()=>{});Input input=new Input((port,device,index,id)=>0);
+    inputFrame=0;
+    Env environment=new Env(Environment);Video video=new Video((p,w,h,s)=>{});Sample sample=new Sample((l,r)=>{});Batch batch=new Batch(Audio);Void poll=new Void(()=>inputFrame++);Input input=new Input(InputState);
     keep.AddRange(new Delegate[]{environment,video,sample,batch,poll,input});
     retro_set_environment(environment);retro_set_video_refresh(video);retro_set_audio_sample(sample);retro_set_audio_sample_batch(batch);retro_set_input_poll(poll);retro_set_input_state(input);
     retro_init();initialized=true;
     Game game=new Game();game.path=Allocate(rom);loaded=retro_load_game(ref game);if(!loaded)throw new IOException("Verified ROM could not be loaded.");
-    int[] commands=args[3]=="theme"?new[]{24}:new[]{22,23,24,25,26,27,28,29,30,31};
-    foreach(int command in commands) {
-     retro_reset();for(int tick=0;tick<60;tick++)retro_run();
-     IntPtr ram=retro_get_memory_data(2);if(ram==IntPtr.Zero||retro_get_memory_size(2).ToUInt64()<1)throw new IOException("Core exposes no system RAM.");
-     Marshal.WriteByte(ram,0,(byte)command);
-     using(pcm=new MemoryStream()) {
-      int frames=args[3]=="theme"?1450:1200;for(int tick=0;tick<frames;tick++)retro_run();
-      Wav(Path.Combine(output,"cmd-"+command.ToString("D3")+".wav"));Console.WriteLine("Rendered music command "+command);
-     }
-     pcm=null;
+    int command=int.Parse(args[3],System.Globalization.CultureInfo.InvariantCulture);
+    int frames=int.Parse(args[4],System.Globalization.CultureInfo.InvariantCulture);
+    if(command<22||command>31||frames<1||frames>2000)throw new ArgumentException("Unsupported audio command or render length.");
+    for(int tick=0;tick<60;tick++)retro_run();
+    using(pcm=new MemoryStream()) {
+     for(int tick=0;tick<frames;tick++)retro_run();
+     Wav(Path.Combine(output,"cmd-"+command.ToString("D3")+"-"+frames.ToString(System.Globalization.CultureInfo.InvariantCulture)+".wav"));Console.WriteLine("Rendered music command "+command);
     }
+    pcm=null;
     retro_unload_game();loaded=false;retro_deinit();initialized=false;
    }
    return 0;

@@ -1,14 +1,17 @@
 extends RefCounted
 ## User overrides, stored separately from save-state snapshots.
 const Source = preload("res://asset_source.gd")
-const ACTIONS = ["left", "right", "jump", "fire", "rewind", "pause", "start", "save", "load", "mute", "graphics"]
-const KEYS = {"left": KEY_LEFT, "right": KEY_RIGHT, "jump": KEY_SPACE, "fire": KEY_X, "rewind": KEY_Y, "pause": KEY_P, "start": KEY_ENTER, "save": KEY_F5, "load": KEY_F9, "mute": KEY_M, "graphics": KEY_H}
-const BUTTONS = {"left": JOY_BUTTON_DPAD_LEFT, "right": JOY_BUTTON_DPAD_RIGHT, "jump": JOY_BUTTON_A, "fire": JOY_BUTTON_X, "rewind": JOY_BUTTON_Y, "pause": JOY_BUTTON_START, "start": JOY_BUTTON_A, "save": JOY_BUTTON_X, "load": JOY_BUTTON_Y, "mute": JOY_BUTTON_LEFT_SHOULDER, "graphics": JOY_BUTTON_RIGHT_STICK}
+const ACTIONS = ["left", "right", "jump", "fire", "auto_fire", "turbo_fire", "rewind", "pause", "start", "coin", "save", "load", "mute", "graphics", "display"]
+const KEYS = {"left": KEY_LEFT, "right": KEY_RIGHT, "jump": KEY_SPACE, "fire": KEY_X, "auto_fire": KEY_G, "turbo_fire": KEY_V, "rewind": KEY_Y, "pause": KEY_P, "start": KEY_ENTER, "coin": KEY_5, "save": KEY_F5, "load": KEY_F9, "mute": KEY_M, "graphics": KEY_H, "display": KEY_F11}
+const BUTTONS = {"left": JOY_BUTTON_DPAD_LEFT, "right": JOY_BUTTON_DPAD_RIGHT, "jump": JOY_BUTTON_A, "fire": JOY_BUTTON_X, "auto_fire": -1, "turbo_fire": -1, "rewind": JOY_BUTTON_Y, "pause": JOY_BUTTON_START, "start": JOY_BUTTON_A, "coin": -1, "save": JOY_BUTTON_X, "load": JOY_BUTTON_Y, "mute": JOY_BUTTON_LEFT_SHOULDER, "graphics": JOY_BUTTON_RIGHT_STICK, "display": -1}
 var overrides: Dictionary = {}
 var down: Dictionary = {}
 var axis_down: Dictionary = {}
 var deadzone = 0.18
 var family = "auto"
+var aspect_mode = "auto"
+var resolution = "1920x1080"
+var window_mode = "borderless"
 
 func load_settings() -> void:
 	var file = ConfigFile.new()
@@ -18,10 +21,29 @@ func load_settings() -> void:
 	family = str(file.get_value("input", "family", "auto"))
 	if family not in ["auto", "xbox", "playstation", "switch", "generic"]:
 		family = "auto"
+	aspect_mode = str(file.get_value("video", "aspect", "auto"))
+	if aspect_mode not in ["auto", "4:3", "16:9", "21:9", "32:9"]:
+		aspect_mode = "auto"
+	resolution = str(file.get_value("video", "resolution", "1920x1080"))
+	window_mode = str(file.get_value("video", "window_mode", "borderless"))
+	if window_mode not in ["borderless", "windowed"]:
+		window_mode = "borderless"
 	for action in ACTIONS:
 		for kind in ["key", "pad"]:
 			var id = action + "/" + kind
 			var token = str(file.get_value("bindings", id, ""))
+			if kind == "key" and token.begins_with("keyname:"):
+				var key_name = token.trim_prefix("keyname:")
+				if key_name.length() == 2 and key_name.begins_with("D") and key_name[1].is_valid_int():
+					key_name = key_name[1]
+				var key_code = KEY_0 + int(key_name) if key_name.length() == 1 and key_name.is_valid_int() else OS.find_keycode_from_string(key_name)
+				if key_name == "Space":
+					key_code = KEY_SPACE
+				elif key_name in ["Return", "Enter"]:
+					key_code = KEY_ENTER
+				elif key_name == "Escape":
+					key_code = KEY_ESCAPE
+				token = "key:%d" % key_code if key_code > 0 else ""
 			if valid_token(token, kind):
 				overrides[id] = token
 
@@ -38,6 +60,9 @@ func persist() -> Error:
 	var file = ConfigFile.new()
 	file.set_value("input", "deadzone", deadzone)
 	file.set_value("input", "family", family)
+	file.set_value("video", "aspect", aspect_mode)
+	file.set_value("video", "resolution", resolution)
+	file.set_value("video", "window_mode", window_mode)
 	for id in overrides:
 		file.set_value("bindings", id, overrides[id])
 	var path = Source.user_path("settings/controls.cfg")
@@ -58,6 +83,10 @@ func held(action: String) -> bool:
 		var token: String = overrides.get(action + "/" + kind, "")
 		if down.get(token, false):
 			return true
+	if not overrides.has(action + "/key") and down.get("key:%d" % KEYS[action], false):
+		return true
+	if not overrides.has(action + "/pad") and BUTTONS[action] >= 0 and down.get("button:%d" % BUTTONS[action], false):
+		return true
 	return false
 
 func clear_held() -> void:
@@ -84,7 +113,7 @@ func translate(event: InputEvent) -> Array[InputEvent]:
 	if event is InputEventJoypadMotion:
 		for direction in [-1, 1]:
 			var axis_token = "axis:%d:%d" % [event.axis, direction]
-			var active = event.axis_value * direction > 0.5
+			var active = event.axis_value * direction > maxf(deadzone, 0.2)
 			if active != bool(axis_down.get(axis_token, false)):
 				axis_down[axis_token] = active
 				down[axis_token] = active
@@ -146,9 +175,8 @@ func button_name(index: int, device: int) -> String:
 func label(action: String, device: int, pad: bool = true) -> String:
 	var token: String = overrides.get(action + ("/pad" if pad else "/key"), "")
 	if token.is_empty():
-		return button_name(BUTTONS[action], device) if pad else OS.get_keycode_string(KEYS[action])
+		return ("UNBOUND" if BUTTONS[action] < 0 else button_name(BUTTONS[action], device)) if pad else OS.get_keycode_string(KEYS[action])
 	var parts = token.split(":")
 	if parts[0] == "axis":
 		return "AXIS %s%s" % [parts[1], "+" if parts[2] == "1" else "-"]
 	return button_name(int(parts[1]), device) if pad else OS.get_keycode_string(int(parts[1]))
-

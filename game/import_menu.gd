@@ -22,7 +22,18 @@ func _ready() -> void:
 	var backdrop = ColorRect.new()
 	var height = get_viewport().get_visible_rect().size.y
 	var theme = Theme.new()
+	var display_font = FontVariation.new()
+	display_font.base_font = preload("res://assets/hd/Oxanium-Variable.ttf")
+	display_font.variation_opentype = {"wght": 900.0}
+	theme.default_font = display_font
 	theme.default_font_size = maxi(20, int(height / 28))
+	for control_type in ["Label", "Button"]:
+		theme.set_color("font_outline_color", control_type, Color("10243d"))
+		theme.set_color("font_shadow_color", control_type, Color(0.0, 0.7, 0.9, 0.32))
+		theme.set_constant("outline_size", control_type, 1)
+		theme.set_constant("shadow_offset_x", control_type, 0)
+		theme.set_constant("shadow_offset_y", control_type, 2)
+		theme.set_constant("shadow_outline_size", control_type, 2)
 	backdrop.theme = theme
 	backdrop.color = Color("101b2c")
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -91,7 +102,7 @@ func _show_notices() -> void:
 	text.editable = false
 	text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	text.offset_bottom = -80
-	for filename in ["Project-NOTICE.txt", "Project-GPL3.txt", "Godot-LICENSE.txt", "Godot-Third-Party.txt", "Rajdhani-OFL.txt", "RecompLauncher-GPL3.txt"]:
+	for filename in ["Project-NOTICE.txt", "Project-GPL3.txt", "Godot-LICENSE.txt", "Godot-Third-Party.txt", "Rajdhani-OFL.txt", "Oxanium-OFL.txt", "RecompLauncher-GPL3.txt"]:
 		text.text += filename + "\n\n" + FileAccess.get_file_as_string("res://legal/" + filename) + "\n\n"
 	window.add_child(text)
 	var close = Button.new()
@@ -180,4 +191,3 @@ func _finish(response: Dictionary) -> void:
 	music_button.disabled = false
 	back_button.disabled = not has_data
 	(back_button if has_data else rom_button).grab_focus()
-

@@ -46,4 +46,3 @@ static func ready() -> bool:
 		if not FileAccess.file_exists(path(filename)) and not ResourceLoader.exists(path(filename)):
 			return false
 	return true
-

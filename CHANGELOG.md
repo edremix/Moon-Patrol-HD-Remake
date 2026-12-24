@@ -1,5 +1,19 @@
 # Changes
 
+## 1.4.0 — presentation, controls and soundtrack
+
+- Replace the rover's soft burst with a layered fireball, drifting smoke, bright streaking sparks and spinning body fragments.
+- Replace HUD/menu text with bold Oxanium, a dark bevel and cyan depth shadow for a crisp, dimensional sci-fi finish.
+- Add 4:3, 16:9, 21:9 and 32:9 proportional framing, matching windowed resolution presets and borderless/windowed selection. Keep the controls panel centered in a compact 4:3 layout on every display.
+- Replace pixel-atlas HUD/prompt text with the bundled high-resolution font in both artwork modes.
+- Add separately remappable auto-fire and turbo-fire actions; hold G or V by default for continuous shots at two rates.
+- Make RecompLauncher graphics and sound choices explicit game startup options; apply them over the standalone settings fallback. Keep Automatic fullscreen, Windowed and Fullscreen behavior aligned with the actual game display mode.
+- Add independently moving wheel suspension, wheel dust, brighter explosion sparks and changing landscape/road palettes by course stage.
+- Use the bundled Rajdhani font for the HD HUD and game prompts; start Windows in borderless fullscreen.
+- Ship Windows and Android from the same 1.4.0 gameplay source (Android version code 16). Windows imports and renders soundtrack files from the player's own ROM; Android retains private soundtrack import. Both release packages exclude ROMs and generated original game assets.
+- Improve Windows startup reliability for imported game data and bring the correct runtime/launcher together in the portable package. Rebuild Android with the same signing certificate and include all bundled font notices.
+- Add 4:3, 16:9, 21:9 and 32:9 layouts, high-resolution Oxanium text, compact controls remapping, separate auto-fire/turbo-fire bindings, independent wheel suspension and a layered vehicle explosion.
+
 ## 1.3.0 — controls and Android save integration
 
 - License the project's own application code under GPL-3.0-only with full license text, scope, source/build links and application notices. Original game material and artwork are outside this source-code grant; third-party terms remain intact.
@@ -44,4 +58,3 @@
 - Launcher sessions now keep native save slots, existing INI settings, logs, original-content imports and caches under RECOMPLAUNCHER_DATA. Existing standalone per-user paths and save/config formats are unchanged; no automatic old-profile migration runs. Restore any existing launcher save backup through the launcher's Saves tab.
 - Expose HD/pixel mode, mute and window mode in the launcher; Big Picture starts fullscreen. No self-update or network download runs.
 - Attach the exact signed Android 1.1.1 ROM-import preview, English installation/setup guides and Android checksums alongside the Windows portable ZIP. Its original development signing identity is preserved without publishing a private key. Physical-device validation remains pending; original music uses optional private transfer from Windows.
-

@@ -14,4 +14,3 @@ const checks = [
 for (const [actual, expected] of checks) if (actual !== expected) throw Error(`Release version mismatch: ${actual} != ${expected}`);
 if (!presets.includes(`../dist/Moon-Patrol-HD-${version}-Android-ROM-Import.apk`)) throw Error('Android output version mismatch');
 console.log(`VERSION PARITY PASS: Windows and Android ${version}, shared game/game.gd`);
-

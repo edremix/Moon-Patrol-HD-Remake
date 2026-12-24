@@ -8,4 +8,3 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyInformationalVersion("1.3.0")]
 [assembly: ComVisible(false)]
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.AssemblyDirectory | DllImportSearchPath.System32)]
-

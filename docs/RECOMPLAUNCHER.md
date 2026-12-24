@@ -2,9 +2,9 @@
 
 Moon Patrol HD Remake Arcade PC-Port by edremix
 
-## 1.3.0 update
+## 1.4.0 update
 
-The current integration adds verified-copy metadata, controller Quit, controller-family prompts, remappable keys/buttons/axes, and Android private-save/cloud mapping. See [controls and cloud integration](CONTROLS-AND-CLOUD.md) for precise behavior, migration, provenance and test limits. Windows and Android 1.3.0 ship together; earlier downloads remain unchanged. The historical build details below describe the initial portable integration.
+The current integration adds verified-copy metadata, controller Quit, controller-family prompts, remappable keys/buttons/axes, Android private-save/cloud mapping, high-resolution aspect presets and explicit startup settings. Windows and Android 1.4.0 ship together from the shared gameplay source; earlier downloads remain unchanged. The historical build details below describe the initial portable integration.
 
 ## Play
 
@@ -39,7 +39,7 @@ When **RECOMPLAUNCHER_DATA** is set it wins over portable mode. All game/importe
 | Engine profile/shader cache | **{data}/cache/profile**, **cache/local** |
 | Interrupted preparation/scratch | **{data}/cache/prepare-staging** |
 
-Godot initializes its profile before scripts run. The entry point redirects the runtime child's APPDATA/LOCALAPPDATA into the managed cache before starting it; the small GDScript change independently points saves and settings at **{data}**. No release ships a **recompdata** directory or a player's settings. The manifest backs up only **states** and **score.cfg**, never ROMs, original assets, import caches or helper binaries. Settings use the original INI format: **settings/hd** and **settings/muted**. Window mode is a real entry-point option, **--window-mode=auto|windowed|fullscreen**. Automatic follows **RECOMPLAUNCHER_MODE=bigpicture** by starting fullscreen.
+Godot initializes its profile before scripts run. The entry point redirects the runtime child's APPDATA/LOCALAPPDATA into the managed cache before starting it; the small GDScript change independently points saves and settings at **{data}**. No release ships a **recompdata** directory or a player's settings. The manifest backs up only **states** and **settings**, never ROMs, original assets, import caches or helper binaries. The launcher passes HD/pixel and sound on/muted choices as explicit startup arguments; the game applies them after its standalone INI fallback. Window mode is a real entry-point option, **--window-mode=auto|windowed|fullscreen**. Automatic keeps the game's borderless-fullscreen default; windowed mode can be selected explicitly.
 
 Without launcher variables the native game keeps its usual per-user paths. The new portable entry point offers the normal Windows ROM picker when it needs content. An optional **portable.txt** beside the entry point opts into **recompdata** there; **RECOMPLAUNCHER_DATA** takes precedence. No old profile is automatically copied into managed data. There is no updater in either the game or importer; resource-icon patching is a build-time operation, not a game self-update.
 
@@ -70,4 +70,3 @@ The web catalog could not be retrieved during integration, so the README badge l
 ## Recomp Achievements
 
 Windows 1.1.3 adds a game-specific events client and a 15-achievement template. Hosted list activation and real-launcher validation remain separate steps. See [ACHIEVEMENTS.md](ACHIEVEMENTS.md). Android achievements are not included.
-

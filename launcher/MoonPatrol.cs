@@ -23,7 +23,8 @@ static class MoonPatrol {
         foreach(char c in value) { if(c=='\\') { slashes++; continue; } if(c=='"') text.Append('\\',slashes*2+1); else text.Append('\\',slashes); text.Append(c); slashes=0; }
         return text.Append('\\',slashes*2).Append('"').ToString();
     }
-    static void Progress(string message) { Console.WriteLine(message); Console.Out.Flush(); }
+    public static Action<string> ProgressChanged;
+    static void Progress(string message) { Console.WriteLine(message); Console.Out.Flush(); var handler=ProgressChanged; if(handler!=null) handler(message); }
     static string Child(string root,string relative) {
         string full=Path.GetFullPath(Path.Combine(root,relative));
         if(!full.StartsWith(Path.GetFullPath(root).TrimEnd('\\','/')+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)) throw new IOException("Unsafe data path.");
@@ -42,8 +43,8 @@ static class MoonPatrol {
             if(Directory.Exists(entry)) CheckLinks(entry);
         }
     }
-    static ProcessStartInfo ProcessInfo(string program,IEnumerable<string> args,bool capture) {
-        var info=new ProcessStartInfo(program,string.Join(" ",args.Select(Quote))) { UseShellExecute=false, CreateNoWindow=true, WorkingDirectory=Install, RedirectStandardOutput=capture, RedirectStandardError=capture };
+    static ProcessStartInfo ProcessInfo(string program,IEnumerable<string> args,bool capture,bool showWindow=false) {
+        var info=new ProcessStartInfo(program,string.Join(" ",args.Select(Quote))) { UseShellExecute=false, CreateNoWindow=!showWindow, WindowStyle=showWindow?ProcessWindowStyle.Normal:ProcessWindowStyle.Hidden, WorkingDirectory=Install, RedirectStandardOutput=capture, RedirectStandardError=capture };
         if(capture) {info.StandardOutputEncoding=Encoding.UTF8; info.StandardErrorEncoding=Encoding.UTF8;}
         if(Managed) {
             // Godot initializes user:// before scripts run. Contain even those engine files.
@@ -109,9 +110,11 @@ static class MoonPatrol {
             using(var process=new Process {StartInfo=info}) {
                 process.OutputDataReceived+=(s,e)=>{if(e.Data!=null) lock(lines) {lines.Add(e.Data); if(e.Data.StartsWith("Decoded")) Progress("progress 0.25 Rendering original music from your ROM");}};
                 process.ErrorDataReceived+=(s,e)=>{if(e.Data!=null) lock(lines) lines.Add(e.Data);};
-                process.Start(); process.BeginOutputReadLine(); process.BeginErrorReadLine(); process.WaitForExit();
+                process.Start(); process.BeginOutputReadLine(); process.BeginErrorReadLine(); process.WaitForExit(); process.WaitForExit();
                 if(process.ExitCode!=0) {
-                    string reason=string.Join("\n",lines.TakeLastCompat(8));
+                    string reason; lock(lines) reason=string.Join("\n",lines.TakeLastCompat(8));
+                    if(string.IsNullOrWhiteSpace(reason)) reason="Import helper stopped with exit code "+process.ExitCode+" without reporting a cause.";
+                    try { string logDir=Path.Combine(Data,"logs"); Directory.CreateDirectory(logDir); File.WriteAllText(Path.Combine(logDir,"import.log"),reason+Environment.NewLine,new UTF8Encoding(false)); } catch {}
                     bool wrong=reason.Contains("ROM checksum mismatch")||reason.Contains("ROM ZIP")||reason.Contains("ROM entry")||reason.Contains("ROM archive")||reason.Contains("ZIP directory");
                     Progress((wrong?"wrong-input game ":"")+reason); return wrong?2:3;
                 }
@@ -153,6 +156,18 @@ static class MoonPatrol {
             if(mode!="auto"&&mode!="windowed"&&mode!="fullscreen") throw new ArgumentException("Window mode must be auto, windowed or fullscreen.");
             BundledIntegrity.Verify(Install);
             if(prepare) return Prepare(game);
+            if(!args.Contains("--launch-now")) {
+                Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
+                var ui=new LauncherForm(Data,Directory.Exists(Path.Combine(Data,"GameData")),args,Prepare);
+                ProgressChanged=ui.ReportProgress;
+                Application.Run(ui);
+                ProgressChanged=null;
+                if(!ui.StartRequested) return 0;
+                ui.SaveSettings();
+                if(!string.IsNullOrEmpty(ui.SelectedRom)) game=ui.SelectedRom;
+                mode=ui.SelectedWindowMode;
+                args=args.Where(a=>!a.StartsWith("--graphics=")&&!a.StartsWith("--sound=")&&!a.StartsWith("--window-mode=")).ToArray();
+            }
             string generated=Path.Combine(Data,"GameData");
             if(!string.IsNullOrEmpty(game)||!Directory.Exists(generated)) {
                 if(string.IsNullOrEmpty(game)&&!Managed) {
@@ -161,6 +176,7 @@ static class MoonPatrol {
                 int result=Prepare(game); if(result!=0) return result;
             }
             Directory.CreateDirectory(Cache); Directory.CreateDirectory(Path.Combine(Data,"logs"));
+            if(Managed) Directory.CreateDirectory(Child(Cache,Path.Combine("profile","Godot","app_userdata","Moon Patrol – Native Remake","logs")));
             string log=Path.Combine(Data,"logs","game.log");
             if(File.Exists(log)) File.Copy(log,Path.Combine(Data,"logs","previous.log"),true);
             var runtime=new List<string>{"--log-file",log};
@@ -169,7 +185,10 @@ static class MoonPatrol {
             else if(mode=="windowed") runtime.Add("--windowed");
             runtime.Add("--"); runtime.Add("--data-dir="+generated); runtime.AddRange(forwarded);
             using(var channel=new AchievementChannel()) {
-                var info=ProcessInfo(Path.Combine(Install,"Runtime","Moon-Patrol-Game.exe"),runtime,channel.Enabled);
+                // Godot needs a normal visible window. The hidden process setting is
+                // only for import helpers; applying it here can leave the game hidden
+                // behind RecompLauncher even though its process is still running.
+                var info=ProcessInfo(Path.Combine(Install,"Runtime","Moon-Patrol-Game.exe"),runtime,channel.Enabled,true);
                 if(channel.Enabled) {
                     info.EnvironmentVariables["MPATROL_ACH_EVENTS"]="1";
                     if(forwarded.Any(a=>a.Contains("test")||a.Contains("preview")||a.StartsWith("--section")||a.StartsWith("--distance"))) channel.Casual("debug");

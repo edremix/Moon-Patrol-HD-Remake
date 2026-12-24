@@ -8,4 +8,3 @@
   "gameplay_source_commit": "d8cf35503044403531bbf4db5c74293143b7d366",
   "note": "Shared Windows 1.2.0 gameplay source, Android version metadata synchronized. APK signature and ROM-free payload checks passed; physical-device validation and hosted Android achievement support remain unavailable."
 }
-

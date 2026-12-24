@@ -14,11 +14,13 @@ New-Item -ItemType Directory -Force $build,$dist | Out-Null
 if($LASTEXITCODE -ne 0){throw 'Source audit failed'}
 $template=Join-Path $build 'portable-template.exe'
 Copy-Item -LiteralPath $WindowsTemplate -Destination $template -Force
-& (Join-Path $root 'game/tools/set-windows-icon.ps1') -Executable $template -Icon (Join-Path $root 'game/assets/icon.ico')
+# Keep the Godot export template's PE resources intact: modifying its icon before
+# the embedded PCK is appended can make the Windows game fail during startup.
 $preset=Join-Path $root 'game/export_presets.cfg'
 $original=[IO.File]::ReadAllText($preset)
 try {
- $configured=$original.Replace('custom_template/release=""','custom_template/release="'+$template.Replace('\','/')+'"')
+ $templatePath=$template.Replace('\','/')
+ $configured=$original.Replace('custom_template/debug=""','custom_template/debug="'+$templatePath+'"').Replace('custom_template/release=""','custom_template/release="'+$templatePath+'"')
  [IO.File]::WriteAllText($preset,$configured,[Text.UTF8Encoding]::new($false))
  & $Godot --headless --path (Join-Path $root 'game') --editor --import --quit
  if($LASTEXITCODE -ne 0){throw 'Godot import failed'}
@@ -38,7 +40,7 @@ Copy-Item (Join-Path $root 'installer/Import/*.cjs'),(Join-Path $root 'installer
 if($LASTEXITCODE -ne 0){throw 'Audio renderer compilation failed'}
 # Compile the complete executable/importer inventory into the starter itself.
 $inventory=@(Get-ChildItem -LiteralPath $import,$runtime -File | Sort-Object FullName | ForEach-Object {
- $name=[IO.Path]::GetRelativePath($stage,$_.FullName).Replace('\','/')
+ $name=$_.FullName.Substring($stage.Length+1).Replace('\','/')
  [ordered]@{name=$name;bytes=$_.Length;sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()}
 })
 $integrity=Join-Path $build 'BundledIntegrity.cs'
@@ -58,17 +60,20 @@ static class BundledIntegrity {
 }
 '@
 [IO.File]::WriteAllText($integrity,$code.Replace('CHECKS',$checks),[Text.UTF8Encoding]::new($false))
-& (Join-Path $PSScriptRoot 'compile-managed.ps1') -Output (Join-Path $stage 'Moon-Patrol.exe') -Target winexe -Sources @((Join-Path $root 'launcher/MoonPatrol.cs'),(Join-Path $root 'launcher/AchievementChannel.cs'),$integrity)
+& (Join-Path $PSScriptRoot 'compile-managed.ps1') -Output (Join-Path $stage 'Moon-Patrol.exe') -Target winexe -Sources @((Join-Path $root 'launcher/MoonPatrol.cs'),(Join-Path $root 'launcher/LauncherForm.cs'),(Join-Path $root 'launcher/AchievementChannel.cs'),$integrity)
 if($LASTEXITCODE -ne 0){throw 'Portable entry point compilation failed'}
 $inventory+=@([ordered]@{name='Moon-Patrol.exe';bytes=(Get-Item (Join-Path $stage 'Moon-Patrol.exe')).Length;sha256=(Get-FileHash -LiteralPath (Join-Path $stage 'Moon-Patrol.exe') -Algorithm SHA256).Hash.ToLowerInvariant()})
-[IO.File]::WriteAllText((Join-Path $stage 'BUILD-INVENTORY.json'),(ConvertTo-Json -InputObject ([ordered]@{format=1;version='1.3.0';files=$inventory}) -Depth 5),[Text.UTF8Encoding]::new($false))
+[IO.File]::WriteAllText((Join-Path $stage 'BUILD-INVENTORY.json'),(ConvertTo-Json -InputObject ([ordered]@{format=1;version='1.4.0';files=$inventory}) -Depth 5),[Text.UTF8Encoding]::new($false))
 Copy-Item -LiteralPath (Join-Path $root 'recomplauncher.json') -Destination $stage
 Copy-Item -LiteralPath (Join-Path $root 'README.md'),(Join-Path $root 'THIRD-PARTY-NOTICES.md') -Destination $docs
 Copy-Item -LiteralPath (Join-Path $root 'LICENSE'),(Join-Path $root 'LICENSE-SCOPE.md') -Destination $docs
 Copy-Item (Join-Path $root 'docs/*.md') -Destination $docs
 Copy-Item -LiteralPath (Join-Path $root 'docs/achievements.template.json') -Destination $docs
 Copy-Item -LiteralPath (Join-Path $root 'licenses') -Destination $docs -Recurse
-$output=Join-Path $dist 'Moon-Patrol-HD-1.3.0-Windows-x64.zip'
+$art=Join-Path $docs 'launcher-art'
+New-Item -ItemType Directory -Force $art | Out-Null
+Copy-Item -LiteralPath (Join-Path $root 'launcher/assets/moon-patrol-launcher-background.jpg'),(Join-Path $root 'launcher/assets/moon-patrol-hd-remake-logo.png') -Destination $art
+$output=Join-Path $dist 'Moon-Patrol-HD-1.4.0-Windows-x64.zip'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 # Never include generated GameData, ROMs, recompdata, keys or player settings.
 if(Test-Path -LiteralPath $output){Remove-Item -LiteralPath $output}
@@ -77,4 +82,3 @@ if(Test-Path -LiteralPath $output){Remove-Item -LiteralPath $output}
 if($LASTEXITCODE -ne 0){throw 'Portable payload audit failed'}
 [IO.File]::WriteAllText((Join-Path $build 'latest-portable-stage.txt'),$stage,[Text.UTF8Encoding]::new($false))
 Get-FileHash -LiteralPath $output -Algorithm SHA256
-

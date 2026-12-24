@@ -61,4 +61,3 @@ if($process.ExitCode -ne 0 -or $output -match 'SCRIPT ERROR|BUNDLED_ASSET .+ = t
 $artifact=Join-Path $root 'dist/Moon-Patrol-HD-1.3.0-Windows-x64.zip'
 $digest=(Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText((Join-Path $root 'dist/SHA256SUMS.txt'),($digest+'  Moon-Patrol-HD-1.3.0-Windows-x64.zip'+"`n"),[Text.UTF8Encoding]::new($false))
-

@@ -19,7 +19,7 @@ $arguments+=('/out:'+[IO.Path]::GetFullPath($Output))
 $arguments+=('/pathmap:'+$root+'=/_/MoonPatrolHD')
 $arguments+=('/win32manifest:'+(Join-Path $root 'launcher/app.manifest'))
 $arguments+=('/win32icon:'+(Join-Path $root 'game/assets/icon.ico'))
-foreach($reference in @('mscorlib','System','System.Core','System.Web.Extensions','System.Windows.Forms')){$arguments+=('/reference:'+(Join-Path $framework ($reference+'.dll')))}
+foreach($reference in @('mscorlib','System','System.Core','System.Drawing','System.Web.Extensions','System.Windows.Forms')){$arguments+=('/reference:'+(Join-Path $framework ($reference+'.dll')))}
 $arguments+=(Join-Path $root 'launcher/AssemblyInfo.cs')
 foreach($source in $Sources){$arguments+=(Resolve-Path -LiteralPath $source).Path}
 & dotnet @arguments

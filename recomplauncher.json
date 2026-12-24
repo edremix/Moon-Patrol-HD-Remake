@@ -66,32 +66,26 @@
     {
       "id": "graphics",
       "label": "Graphics",
+      "in": "args",
       "group": "Picture",
       "help": "Choose the new HD artwork or the graphics imported from your ROM.",
       "choices": [
         {
           "label": "HD",
-          "set": {
-            "settings/hd": "true"
-          }
+          "args": ["--graphics=hd"]
         },
         {
           "label": "Original pixels",
-          "set": {
-            "settings/hd": "false"
-          }
+          "args": ["--graphics=pixels"]
         }
-      ],
-      "defaults": {
-        "settings/hd": "true"
-      }
+      ]
     },
     {
       "id": "window",
       "label": "Window mode",
       "in": "args",
       "group": "Picture",
-      "help": "Automatic starts fullscreen in Big Picture; fullscreen preserves proportions.",
+      "help": "The game opens in borderless fullscreen by default. Choose windowed mode here when preferred.",
       "choices": [
         {
           "label": "Automatic",
@@ -116,24 +110,18 @@
     {
       "id": "audio",
       "label": "Sound",
+      "in": "args",
       "group": "Audio",
       "choices": [
         {
           "label": "On",
-          "set": {
-            "settings/muted": "false"
-          }
+          "args": ["--sound=on"]
         },
         {
           "label": "Muted",
-          "set": {
-            "settings/muted": "true"
-          }
+          "args": ["--sound=muted"]
         }
-      ],
-      "defaults": {
-        "settings/muted": "false"
-      }
+      ]
     }
   ],
   "saves": [
@@ -182,4 +170,3 @@
   },
   "android_saves_shared": true
 }
-

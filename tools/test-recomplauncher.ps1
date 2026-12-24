@@ -76,4 +76,3 @@ $info.ArgumentList.Add('--quit-after');$info.ArgumentList.Add('3')
 $process=[Diagnostics.Process]::Start($info);$process.WaitForExit()
 if($process.ExitCode -ne 0){throw 'Unmanaged startup failed'}
 'RECOMPLAUNCHER PASS: windowless prepare, UTF-8 progress, retained-copy rebuild, no-op update, cancelled staging recovery, stable entry-point startup, managed settings/logs, unchanged standalone startup, unmodified source ROM. Run source --smoke-test separately for gameplay and saves; release exports omit debug assertions.'
-

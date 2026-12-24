@@ -17,7 +17,8 @@ New-Item -ItemType Directory -Force $build,$dist | Out-Null
 if($LASTEXITCODE -ne 0){throw 'Source audit failed'}
 $template=Join-Path $build 'windows-template.exe'
 Copy-Item -LiteralPath $WindowsTemplate -Destination $template -Force
-& (Join-Path $root 'game\tools\set-windows-icon.ps1') -Executable $template -Icon (Join-Path $root 'game\assets\icon.ico')
+# Keep the Godot export template's PE resources intact. The portable launcher,
+# uninstaller and installer receive the project icon separately.
 $presetPath=Join-Path $root 'game\export_presets.cfg'
 $original=Get-Content -LiteralPath $presetPath -Raw
 try {

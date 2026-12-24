@@ -54,4 +54,3 @@ const head = Buffer.alloc(28+offsets.length*4); head.writeUInt16LE(1,0); head.wr
 for(const name of ['name','authorities','exported','value'])if(strings.indexOf(name)>=count)throw Error('Missing template resource attribute: '+name);
 const header=Buffer.from(raw.subarray(0,8)); header.writeUInt32LE(8+result.reduce((n,c)=>n+c.length,0),4); fs.writeFileSync(input,Buffer.concat([header,...result]));
 console.log('SAVE DOOR MANIFEST PASS: private states/settings only; launcher visibility declared');
-

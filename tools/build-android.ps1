@@ -34,6 +34,7 @@ if($LASTEXITCODE -ne 0){throw 'Android document bridge compilation failed'}
 if($LASTEXITCODE -ne 0){throw 'Android document bridge dex conversion failed'}
 $customTemplate=Join-Path $bridge 'android-release-saf.apk'
 Copy-Item -LiteralPath $AndroidTemplate -Destination $customTemplate -Force
+Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive=[IO.Compression.ZipFile]::Open($customTemplate,[IO.Compression.ZipArchiveMode]::Update)
 try {
@@ -88,7 +89,7 @@ try {
 } finally {[IO.File]::WriteAllText($presetPath,$original,[Text.UTF8Encoding]::new($false))}
 # Godot's non-Gradle exporter rewrites every provider authority to .fileprovider.
 # Repair only our provider after export, then align and re-sign the actual final bytes.
-$apk=Join-Path $root 'dist/Moon-Patrol-HD-1.3.0-Android-ROM-Import.apk'
+$apk=Join-Path $root 'dist/Moon-Patrol-HD-1.4.0-Android-ROM-Import.apk'
 $archive=[IO.Compression.ZipFile]::Open($apk,[IO.Compression.ZipArchiveMode]::Update)
 try {
  $entry=$archive.GetEntry('AndroidManifest.xml')
@@ -110,5 +111,4 @@ if($LASTEXITCODE -ne 0){throw 'Final APK signing failed'}
 if($LASTEXITCODE -ne 0){throw 'Final APK signature verification failed'}
 & node (Join-Path $PSScriptRoot 'check-android-apk.cjs') $apk
 if($LASTEXITCODE -ne 0){throw 'Final Android payload audit failed'}
-Get-FileHash -LiteralPath (Join-Path $root 'dist/Moon-Patrol-HD-1.3.0-Android-ROM-Import.apk') -Algorithm SHA256
-
+Get-FileHash -LiteralPath (Join-Path $root 'dist/Moon-Patrol-HD-1.4.0-Android-ROM-Import.apk') -Algorithm SHA256

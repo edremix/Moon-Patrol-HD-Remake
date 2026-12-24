@@ -28,4 +28,3 @@ server.listen('\\\\.\\pipe\\'+session,()=>{
   clearTimeout(timeout);server.close();console.log('PASS: exported starter → native gameplay → named pipe, Casual before events, state load, monotonic frames and one score.');
  });
 });
-

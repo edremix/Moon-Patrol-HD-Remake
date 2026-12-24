@@ -29,6 +29,8 @@ The display runs in landscape, preserving the game's proportions. On-screen **L/
 
 Pair your compatible controller in Android's Bluetooth settings before opening the game. The app uses the controller already connected to Android, without performing Bluetooth pairing itself. Left stick/D-pad moves; **A/B** jumps; **X/RB/RT** fires; **Y** rewinds during play; **Start** opens the pause/save menu; right-stick click switches HD/pixel mode; **LB** mutes. In the save menu, left/right selects a slot, **X** saves and **Y** loads. **A** activates a row and **B/Start** returns. Physical button labels may vary; positions follow the Xbox layout.
 
+Open **CONTROLS** from the pause menu to remap keyboard keys, gamepad buttons or axes. **G** and **V** provide auto fire and faster turbo fire by default, and can be assigned to gamepad inputs. The display setting supports Auto, 4:3, 16:9, 21:9 and 32:9 framing without stretching; Android keeps its native output resolution and letterboxes the selected format when needed.
+
 Controller disconnection or losing app focus pauses play. Save slots survive app restarts, but clearing Android app storage or uninstalling removes them. Imported original music is also needed to hear it after loading an older save.
 
 ## Troubleshooting
