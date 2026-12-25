@@ -41,6 +41,9 @@ $env:APPDATA=Join-Path $Work 'build-profile'
 New-Item -ItemType Directory -Force $env:APPDATA | Out-Null
 & (Join-Path $PSScriptRoot 'test-achievements.ps1') -Godot (Join-Path $Work 'godot/Godot_v4.5.1-stable_win64_console.exe')
 if($LASTEXITCODE -ne 0){throw 'Achievement validation failed'}
+$zipMarker=Join-Path $root 'build/latest-portable-zip.txt'
+$stageMarker=Join-Path $root 'build/latest-portable-stage.txt'
+Remove-Item -LiteralPath $zipMarker,$stageMarker -Force -ErrorAction SilentlyContinue
 & (Join-Path $PSScriptRoot 'build-portable.ps1') -Godot (Join-Path $Work 'godot/Godot_v4.5.1-stable_win64_console.exe') -WindowsTemplate (Join-Path $Work 'windows-template.exe') -NodeExe (Join-Path $Work 'node.exe') -FbneoDll (Join-Path $Work 'fbneo_libretro.dll')
 if($LASTEXITCODE -ne 0){throw 'Portable build failed'}
 & (Join-Path $Work 'godot/Godot_v4.5.1-stable_win64_console.exe') --headless --path (Join-Path $root 'game') --script (Join-Path $root 'tests/controller_test.gd')
@@ -58,6 +61,16 @@ if(-not $process.WaitForExit(60000)){$process.Kill($true);throw 'Runtime audit t
 $output=$stdout.GetAwaiter().GetResult()+$stderr.GetAwaiter().GetResult()
 Write-Output $output
 if($process.ExitCode -ne 0 -or $output -match 'SCRIPT ERROR|BUNDLED_ASSET .+ = true' -or ([regex]::Matches($output,'BUNDLED_ASSET .+ = false')).Count -ne 7){throw 'Embedded runtime audit failed'}
-$artifact=Join-Path $root 'dist/Moon-Patrol-HD-1.3.0-Windows-x64.zip'
+if(-not (Test-Path -LiteralPath $zipMarker -PathType Leaf)){throw 'Build did not write the portable ZIP marker'}
+$artifact=[IO.Path]::GetFullPath([IO.File]::ReadAllText($zipMarker))
+$artifactFile=[IO.Path]::GetFileName($artifact)
+$distPath=[IO.Path]::GetFullPath((Join-Path $root 'dist'))
+if([IO.Path]::GetDirectoryName($artifact) -ne $distPath -or $artifactFile -notmatch '^Moon-Patrol-HD-[0-9]+\.[0-9]+\.[0-9]+-Windows-x64\.zip$' -or -not (Test-Path -LiteralPath $artifact -PathType Leaf)){throw 'Invalid or missing portable ZIP'}
 $digest=(Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash.ToLowerInvariant()
-[IO.File]::WriteAllText((Join-Path $root 'dist/SHA256SUMS.txt'),($digest+'  Moon-Patrol-HD-1.3.0-Windows-x64.zip'+"`n"),[Text.UTF8Encoding]::new($false))
+$checksum=Join-Path $distPath 'SHA256SUMS.txt'
+[IO.File]::WriteAllText($checksum,($digest+'  '+$artifactFile+[Environment]::NewLine),[Text.UTF8Encoding]::new($false))
+if(-not (Test-Path -LiteralPath $checksum -PathType Leaf)){throw 'Missing SHA256SUMS.txt'}
+if($env:GITHUB_OUTPUT){
+  "artifact_name=$([IO.Path]::GetFileNameWithoutExtension($artifactFile))" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+  "artifact_path=dist/$artifactFile" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+}

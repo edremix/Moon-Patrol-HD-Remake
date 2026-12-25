@@ -2,7 +2,7 @@ name: Portable Windows release
 on:
   push:
     branches: [main, recomplauncher-support, recomplauncher-achievements, arcade-achievements, controller-cloud]
-    paths: ['.github/workflows/release-portable.yml', 'tools/ci-portable.ps1']
+    paths: ['.github/workflows/release-portable.yml', 'tools/ci-portable.ps1', 'tools/build-portable.ps1', 'game/project.godot']
   workflow_dispatch:
     inputs:
       publish:
@@ -32,6 +32,7 @@ jobs:
           Invoke-WebRequest https://raw.githubusercontent.com/elripalda/RecompLauncher/main/docs/recomplauncher.schema.json -OutFile "$env:RUNNER_TEMP/recomplauncher.schema.json"
           if (-not (Test-Json -LiteralPath recomplauncher.json -SchemaFile "$env:RUNNER_TEMP/recomplauncher.schema.json")) { throw 'Launcher schema validation failed' }
       - name: Build and audit portable release without ROMs
+        id: portable
         run: ./tools/ci-portable.ps1 -Work "$env:RUNNER_TEMP/moon-patrol-build"
       - name: Look up public catalog ID for achievement list
         run: node tools/find-recomp-catalog.cjs
@@ -39,7 +40,8 @@ jobs:
       # This job builds a review artifact; it never publishes one platform alone.
       - uses: actions/upload-artifact@v4
         with:
-          name: Moon-Patrol-HD-1.3.0-Windows-x64
+          name: ${{ steps.portable.outputs.artifact_name }}
           path: |
-            dist/Moon-Patrol-HD-1.3.0-Windows-x64.zip
+            ${{ steps.portable.outputs.artifact_path }}
             dist/SHA256SUMS.txt
+          if-no-files-found: error
