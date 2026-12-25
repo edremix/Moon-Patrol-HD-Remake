@@ -8,9 +8,9 @@ The current integration adds verified-copy metadata, controller Quit, controller
 
 ## Play
 
-Use the **Moon-Patrol-HD-1.1.3-Windows-x64.zip** portable build, not the older setup EXE. The ZIP puts **Moon-Patrol.exe** and **recomplauncher.json** at its root. In RecompLauncher, add/install that build, choose your own original Irem **mpatrol.zip** in Easy Setup, wait for the local import, then press Play. No ROM or generated original graphics, course tables or audio is shipped. The importer accepts matching repacked ZIPs and verifies all 16 entries against the existing ROM manifest.
+Use the **Moon-Patrol-HD-1.4.0-Windows-x64.zip** portable build, not the older setup EXE. The ZIP puts **Moon-Patrol.exe** and **recomplauncher.json** at its root. In RecompLauncher, add/install that build, choose your own original Irem **mpatrol.zip** in Easy Setup, wait for the local import, then press Play. No ROM or generated original graphics, course tables or audio is shipped. The importer accepts matching repacked ZIPs and verifies all 16 entries against the existing ROM manifest.
 
-The portable ZIP must be attached to a versioned GitHub release before catalog users can download this support. A descriptor only in the source repository does not enable existing installer releases. Android's APK is separate; this desktop manifest does not advertise Android cloud saves.
+The [joint v1.4.0 release](https://github.com/edremix/Moon-Patrol-HD-Remake/releases/tag/v1.4.0) contains the portable ZIP and Android APK. A descriptor in source alone does not enable old installer releases. Android has a private save provider; physical-device/cloud round-trip validation remains pending.
 
 ## Entry point and preparation
 
@@ -53,7 +53,7 @@ The script exports the native runtime, compiles the stable entry point with the 
 
 The build now automatically runs **node tools/check-portable.cjs PATH-TO-ZIP** too: it checks the actual ZIP's root descriptor, declared programs, helper/license files, forbidden data paths and known-ROM hashes. A separate exported-runtime audit confirmed that original_course.json, original sprite/tile atlases, all three original backgrounds and main_theme.wav are absent from its embedded pack. Locally, schema validation, the portable build, first prepare, no-copy no-op/rebuild, invalid input without content replacement, interrupted staging/truncated marker recovery, exported startup and standalone startup all passed. Source gameplay/rewind/save/control tests passed with launcher-managed paths. The pre-existing Godot ObjectDB shutdown warning remains.
 
-**GitHub publication:** the Portable Windows release workflow builds and audits on the integration branch, then builds and publishes **v1.1.3** when merged to main. It downloads Godot 4.5.1 from the official release and checks pinned SHA-256 values. The exact already-published Node/FBNeo dependencies are read from the earlier ROM-free installer's managed resource without running that installer, and their hashes are checked separately. No ROM or private signing key is needed. A release stays draft until the uploaded ZIP and checksum file match GitHub's server digests. Published downloads are never overwritten; only this workflow's own marked, bot-authored interrupted draft can be resumed. Drafts are addressed by numeric release ID because a Git tag does not exist until publication. The public runner checks schema, source, package and embedded-asset absence; private-ROM setup/gameplay tests remain local.
+**GitHub publication:** the Portable Windows release workflow builds and audits a Windows review artifact only. It does not publish releases or replace existing binaries. Joint Windows/Android publishing requires both packages to be prepared and verified. Build tools and dependencies are checksum-verified; no ROM or private signing key is needed for review CI. Private-ROM setup/gameplay tests remain local.
 
 Validate **recomplauncher.json** with the official schema from the RecompLauncher repository, using a JSON Schema validator such as PowerShell's **Test-Json -LiteralPath recomplauncher.json -SchemaFile PATH-TO-OFFICIAL-SCHEMA**. For integration testing, run **tools/test-recomplauncher.ps1** with **-PackageFolder** (the unzipped release), **-RomZip** (your own original archive) and **-TestRoot** (a new private test directory). It checks setup/rebuild/recovery, progress, managed paths, exported startup and unchanged standalone startup. Source **--smoke-test** checks native gameplay, rewind, saves and controls separately: release exports omit debug assertions, and the historical source tests have side effects inside assertions.
 
@@ -65,7 +65,7 @@ The 1.3.0 descriptor declares one locally content-verified ZIP variant in **dump
 
 Implemented for 1.3.0: confirmed controller Quit, family-specific text prompts, remappable gameplay keys/buttons/axes and adjustable deadzone. Desktop input uses Godot 4.5.1's SDL3 backend. The official private Android save door exposes only states/settings and uses the same two ordered backup roots as PC. Remaining: physical-controller/device/cloud roundtrip coverage, native Linux/macOS builds and path checks, hosted achievement activation and real-launcher validation. Settings now live under settings; see the migration note linked above.
 
-The web catalog could not be retrieved during integration, so the README badge links to the RecompLauncher homepage rather than guessing a listing ID. Claim or submit the project at **https://recomplauncher.com/dev** and set the verified game-page link when its catalog ID is known. End-to-end use inside RecompLauncher itself still needs its Developer tools test; schema validation and direct invocation do not replace that check.
+The [public RecompLauncher listing](https://recomplauncher.com/game/moon-patrol-hd-remake) is available. Schema and direct invocation checks do not replace a manual end-to-end launcher test.
 
 ## Recomp Achievements
 

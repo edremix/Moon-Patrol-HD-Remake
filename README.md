@@ -1,6 +1,6 @@
 # Moon Patrol HD Remake
 
-<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+<a href="https://recomplauncher.com/game/moon-patrol-hd-remake"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
 **Moon Patrol HD Remake Arcade PC-Port by edremix**
 
@@ -26,7 +26,7 @@ Windows and Android always use the same release version and shared gameplay sour
 
 ## RecompLauncher / portable play
 
-Use your own original Irem **mpatrol.zip** with the **Windows-x64.zip** portable build. Easy Setup verifies and imports it locally, then Play starts the native game. The existing setup EXE is for standalone installation. See [launcher support, build and test status](docs/RECOMPLAUNCHER.md). The portable ZIP with its root launcher descriptor is available in the [joint v1.4.0 release](https://github.com/edremix/Moon-Patrol-HD-Remake/releases/tag/v1.4.0).
+Use your own original Irem **mpatrol.zip** with the **Windows-x64.zip** portable build. Easy Setup verifies and imports it locally, then Play starts the native game. The separate setup EXE is a legacy v1.1.0 standalone installer; v1.4.0 ships a portable ZIP and Android APK. See [launcher support, build and test status](docs/RECOMPLAUNCHER.md). The portable ZIP with its root launcher descriptor is available in the [joint v1.4.0 release](https://github.com/edremix/Moon-Patrol-HD-Remake/releases/tag/v1.4.0).
 
 ## ROM-import edition only
 
@@ -78,7 +78,7 @@ The [joint v1.4.0 release](https://github.com/edremix/Moon-Patrol-HD-Remake/rele
 
 The Android ROM-import preview implements proportional landscape display, on-screen multitouch controls (including rewind), compatible system-paired Bluetooth gamepads and three persistent save slots. Its first-run screen opens Android's document picker, verifies the original Irem ZIP, and creates graphics and both courses in app-private storage. It needs no Internet or broad storage permissions. Use **ROM / MUSIC** on the title screen (or gamepad Back/Select) to reopen import settings. Without the optional music ZIP, the game has sound effects but no original soundtrack.
 
-The public Windows edition adds an English ROM-selection installer, validation of the supplied archive, local asset generation, Start-menu/desktop shortcuts, English installation/setup/build guides, checksums and six screenshots. Setup works offline and installs for the current user without administrator privileges. The ROM archive and generated original assets are excluded from GitHub, with an automated repository check.
+The current portable Windows edition uses a ROM-selection launcher, validates the supplied archive and generates assets locally. The earlier standalone installer provides Start-menu/desktop shortcuts. The guides, checksums and screenshots document both routes. Setup works offline and installs for the current user without administrator privileges. The ROM archive and generated original assets are excluded from GitHub, with an automated repository check.
 
 **No emulator runs during gameplay.** Temporary Node.js/FBNeo tools are used only to generate audio during installation and are removed afterwards.
 

@@ -2,7 +2,7 @@
 
 Moon Patrol HD Remake Arcade PC-Port by edremix
 
-1. Download **Moon-Patrol-HD-1.4.0-Android-ROM-Import.apk** from the same GitHub release as the Windows installer. Compare its SHA-256 with the release's SHA-256 file.
+1. Download **Moon-Patrol-HD-1.4.0-Android-ROM-Import.apk** from the [joint v1.4.0 GitHub release](https://github.com/edremix/Moon-Patrol-HD-Remake/releases/tag/v1.4.0), alongside the Windows portable ZIP. Compare its SHA-256 with the release's SHA-256 file.
 2. Requirements: Android 7.0/API 24 or newer, ARMv7 or ARM64, OpenGL ES 3, and enough free app storage for the APK, imported graphics and optional music. This is a sideloaded APK, not a Play Store app.
 3. Open the APK and, if Android asks, allow installation from the browser/file manager you are using. You can turn that permission off after installation.
 4. Open **Moon Patrol HD**. Choose **SELECT MPATROL.ZIP** and select your own original Irem **mpatrol.zip** in Android Files. Download cloud files locally first. Other sets/clones are not interchangeable. Matching repacked ZIPs are accepted.
